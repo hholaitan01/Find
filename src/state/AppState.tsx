@@ -15,6 +15,11 @@ export type SignupDraft = {
   phone: string;
   email: string;
   location: string;
+  /** Provider setup fields. */
+  service: string | null;
+  businessName: string;
+  description: string;
+  experience: string;
 };
 
 type AppStateValue = {
@@ -49,6 +54,10 @@ export function AppStateProvider({ children }: { children: ReactNode }) {
     phone: '',
     email: '',
     location: 'Yaba, Lagos',
+    service: null,
+    businessName: '',
+    description: '',
+    experience: '',
   });
 
   useEffect(() => {
