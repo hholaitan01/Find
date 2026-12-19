@@ -17,7 +17,8 @@ import { colors, space } from '@/theme/tokens';
 /** "Search", "Search typed" and "Search no match". */
 export default function Search() {
   const { location } = useApp();
-  const categories = useCategories().data ?? [];
+  const categoriesQuery = useCategories();
+  const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data]);
   const [q, setQ] = useState('');
   const term = q.trim().toLowerCase();
 
