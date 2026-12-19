@@ -83,6 +83,7 @@ export type Job = {
   price: number | null;
   scheduled_for: string | null;
   proposed_time: string | null;
+  proposed_by: string | null;
   location: string | null;
   status: JobStatus;
   created_at: string;

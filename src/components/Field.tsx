@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react';
-import { StyleSheet, TextInput, View, type TextInputProps } from 'react-native';
+import { StyleSheet, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle } from 'react-native';
 
 import { colors, fonts, radius, space } from '@/theme/tokens';
 import { Text } from './Text';
@@ -9,13 +9,14 @@ type Props = TextInputProps & {
   label?: string;
   state?: 'default' | 'error' | 'success';
   hint?: string;
+  containerStyle?: StyleProp<ViewStyle>;
 };
 
 /** Find / Field — Default, Filled, Error and Success states. */
-export function Field({ label, state = 'default', hint, style, multiline, ref, ...rest }: Props) {
+export function Field({ label, state = 'default', hint, style, containerStyle, multiline, ref, ...rest }: Props) {
   const filled = !!rest.value;
   return (
-    <View style={styles.wrap}>
+    <View style={[styles.wrap, containerStyle]}>
       {label ? <Text variant="label">{label}</Text> : null}
       <TextInput
         ref={ref}
