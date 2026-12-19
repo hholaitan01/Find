@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useState } from 'react';
 import { Animated, StyleSheet, View } from 'react-native';
 
 import { colors, space } from '@/theme/tokens';
@@ -7,7 +7,7 @@ import { Text } from './Text';
 
 /** "Splash" frame: centred brand lockup, tagline and launch footer. */
 export function LaunchScreen() {
-  const fade = useRef(new Animated.Value(0)).current;
+  const [fade] = useState(() => new Animated.Value(0));
   useEffect(() => {
     Animated.timing(fade, { toValue: 1, duration: 500, useNativeDriver: true }).start();
   }, [fade]);

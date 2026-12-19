@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Briefcase, Paperclip, Phone, Send, ShieldCheck } from 'lucide-react-native';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, View, type ScrollViewInstance } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -42,7 +42,7 @@ function ChatBody() {
   const [sending, setSending] = useState(false);
   const [status, setStatus] = useState<'idle' | 'sent' | 'error'>('idle');
   const scrollRef = useRef<ScrollViewInstance>(null);
-  const list = messages.data ?? [];
+  const list = useMemo(() => messages.data ?? [], [messages.data]);
 
   // Mark the other side's messages as read.
   useEffect(() => {

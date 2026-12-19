@@ -206,7 +206,7 @@ export async function openConversation(userId: string, providerId: string) {
   return data.id as string;
 }
 
-const JOB_SELECT = '*, providers(id, slug, business_name, category_slug, owner_id), profiles(full_name)';
+const JOB_SELECT = '*, providers(id, slug, business_name, category_slug, owner_id), profiles!jobs_seeker_id_fkey(full_name)';
 
 export function useJobs(as: 'seeker' | 'provider' = 'seeker') {
   const { userId, myProvider } = useApp();

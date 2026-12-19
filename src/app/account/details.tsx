@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
@@ -11,17 +11,13 @@ import { useApp } from '@/state/AppState';
 /** Manage account details (name, email). Phone is the sign-in identity and is read-only. */
 export default function AccountDetails() {
   const { profile, userId, refreshProfile } = useApp();
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
+  // Local edits; until the user types, show the saved profile values.
+  const [nameEdit, setName] = useState<string | null>(null);
+  const [emailEdit, setEmail] = useState<string | null>(null);
+  const name = nameEdit ?? profile?.full_name ?? '';
+  const email = emailEdit ?? profile?.email ?? '';
   const [status, setStatus] = useState<'idle' | 'saved' | 'error'>('idle');
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (profile) {
-      setName(profile.full_name);
-      setEmail(profile.email ?? '');
-    }
-  }, [profile]);
 
   const save = async () => {
     if (!userId) return;
