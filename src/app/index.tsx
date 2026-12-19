@@ -1,0 +1,123 @@
+import { router } from 'expo-router';
+import { Zap } from 'lucide-react-native';
+import { useState } from 'react';
+import { StyleSheet, View } from 'react-native';
+
+import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
+import { Field } from '@/components/Field';
+import { ProviderCard } from '@/components/ProviderCard';
+import { Screen } from '@/components/Screen';
+import { Text } from '@/components/Text';
+import { ErrorState, Loading, Notice, Photo, Row, SectionTitle } from '@/components/blocks';
+import { useProviders } from '@/lib/api';
+import { useApp } from '@/state/AppState';
+import { colors, radius, space } from '@/theme/tokens';
+
+export default function Home() {
+  const { location, userId, myProvider } = useApp();
+  const [q, setQ] = useState('');
+  const providers = useProviders();
+  const list = providers.data ?? [];
+  const availableNow = list.filter((p) => p.available_now && p.takes_urgent && !p.on_break).slice(0, 3);
+  const topRated = [...list].sort((a, b) => b.rating - a.rating).filter((p) => !availableNow.includes(p)).slice(0, 3);
+  const featured = list.find((p) => p.slug === 'kunle-woodworks') ?? list[0];
+
+  const submit = () => router.push({ pathname: '/results', params: q.trim() ? { q: q.trim() } : {} });
+
+  return (
+    <Screen tab="home" refreshing={providers.isRefetching} onRefresh={() => providers.refetch()}>
+      <Button
+        variant="secondary"
+        label={location}
+        style={styles.location}
+        accessibilityLabel={`Location: ${location}. Change area`}
+        onPress={() => router.push('/location')}
+      />
+      <Row>
+        <Chip label={userId ? 'Your account' : 'Sign in'} onPress={() => router.push(userId ? '/account' : '/auth/sign-in')} />
+        <Chip label="Updates" onPress={() => router.push('/account/notifications')} />
+      </Row>
+
+      <Text variant="display" accessibilityRole="header" style={styles.hero}>
+        Find the right person today.
+      </Text>
+      <Text variant="body" color="muted">
+        Carpenters, generator repairers, drivers, designers and more. Rated nearby, ready to chat.
+      </Text>
+
+      <View style={styles.searchPanel}>
+        <Text variant="label">What are you looking for?</Text>
+        <Field
+          placeholder="Search services, people..."
+          value={q}
+          onChangeText={setQ}
+          returnKeyType="search"
+          onSubmitEditing={submit}
+          accessibilityLabel="Search services or people"
+        />
+        <Button label="Find" onPress={submit} />
+      </View>
+
+      <Button
+        variant="urgent"
+        label="I need this ASAP"
+        icon={<Zap size={16} color={colors.white} />}
+        onPress={() => router.push({ pathname: '/results', params: { filter: 'urgent' } })}
+      />
+      <Row>
+        <Chip label="Generator repair" onPress={() => router.push('/category/generator-repair')} />
+        <Chip label="Driver for today" onPress={() => router.push('/category/driver-for-the-day')} />
+      </Row>
+
+      {featured ? (
+        <Photo
+          image={featured.provider_photos?.[0]?.image}
+          height={220}
+          label={`${featured.business_name} at work`}
+          onPress={() => router.push({ pathname: '/provider/[slug]', params: { slug: featured.slug } })}
+        />
+      ) : null}
+
+      <SectionTitle>Available right now</SectionTitle>
+      <Text variant="body" color="muted" style={styles.tight}>
+        Same-day help, near you.
+      </Text>
+      <Button
+        variant="secondary"
+        label="See everyone taking urgent jobs"
+        onPress={() => router.push({ pathname: '/results', params: { filter: 'urgent' } })}
+      />
+
+      {providers.isLoading ? <Loading label="Finding people nearby" /> : null}
+      {providers.isError ? <ErrorState onRetry={() => providers.refetch()} /> : null}
+      {availableNow.map((p) => (
+        <ProviderCard key={p.id} provider={p} />
+      ))}
+
+      {topRated.length ? <SectionTitle>Top rated near you</SectionTitle> : null}
+      {topRated.map((p) => (
+        <ProviderCard key={p.id} provider={p} />
+      ))}
+
+      <Button variant="secondary" label="Browse every service" onPress={() => router.push('/categories')} />
+
+      {!myProvider ? (
+        <>
+          <Notice tone="info" title="Good at what you do? Get found." body="Use one account to hire and offer services." />
+          <Button
+            label="Offer your services"
+            onPress={() => router.push(userId ? '/onboarding/provider-setup' : '/onboarding')}
+          />
+        </>
+      ) : null}
+    </Screen>
+  );
+}
+
+const styles = StyleSheet.create({
+  location: { alignSelf: 'flex-start', minWidth: 190 },
+  hero: { marginTop: space[16] },
+  searchPanel: { backgroundColor: colors.white, borderRadius: radius[16], padding: space[8], gap: space[12] },
+  tight: { marginTop: -space[8] },
+});
