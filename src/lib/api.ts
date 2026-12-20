@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { useApp } from '@/state/AppState';
+import { withDistance } from './geo';
 import { supabase } from './supabase';
 import type { Category, Conversation, Job, JobAttachment, Message, Notification, Provider, Review } from './types';
 
@@ -44,10 +45,11 @@ export function useBlockedIds() {
 }
 
 export function useProviders(filter: ProviderFilter = {}) {
+  const { origin } = useApp();
   const categories = useCategories().data;
   const blocked = useBlockedIds().data;
   return useQuery({
-    queryKey: ['providers', filter, blocked?.length ?? 0],
+    queryKey: ['providers', filter, blocked?.length ?? 0, origin.lat, origin.lng],
     enabled: !filter.q || !!categories,
     queryFn: async () => {
       let query = supabase.from('providers').select(PROVIDER_SELECT).eq('published', true);
@@ -66,32 +68,34 @@ export function useProviders(filter: ProviderFilter = {}) {
       }
       const { data, error } = await query;
       if (error) throw error;
-      const list = (data as Provider[]).filter((p) => !blocked?.includes(p.id));
+      const list = (data as Provider[]).filter((p) => !blocked?.includes(p.id)).map((p) => withDistance(p, origin));
       return sortProviders(list, filter.sort);
     },
   });
 }
 
 export function useProvider(slug: string | undefined) {
+  const { origin } = useApp();
   return useQuery({
-    queryKey: ['provider', slug],
+    queryKey: ['provider', slug, origin.lat, origin.lng],
     enabled: !!slug,
     queryFn: async () => {
       const { data, error } = await supabase.from('providers').select(PROVIDER_SELECT).eq('slug', slug!).maybeSingle();
       if (error) throw error;
-      return data as Provider | null;
+      return data ? withDistance(data as Provider, origin) : null;
     },
   });
 }
 
 export function useProviderById(id: string | undefined) {
+  const { origin } = useApp();
   return useQuery({
-    queryKey: ['provider-id', id],
+    queryKey: ['provider-id', id, origin.lat, origin.lng],
     enabled: !!id,
     queryFn: async () => {
       const { data, error } = await supabase.from('providers').select(PROVIDER_SELECT).eq('id', id!).maybeSingle();
       if (error) throw error;
-      return data as Provider | null;
+      return data ? withDistance(data as Provider, origin) : null;
     },
   });
 }

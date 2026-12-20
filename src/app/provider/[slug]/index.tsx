@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
-import { MessageCircle, Phone, ShieldCheck } from 'lucide-react-native';
-import { StyleSheet, View } from 'react-native';
+import { MapPin, MessageCircle, Phone, ShieldCheck } from 'lucide-react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
@@ -10,6 +10,7 @@ import { BackButton, Card, ErrorState, Loading, Notice, PageTitle, Photo, Row, S
 import { useProvider, useReviews } from '@/lib/api';
 import { useMessageProvider } from '@/lib/contact';
 import { distance, monthYear, naira } from '@/lib/format';
+import { directionsUrl, providerCoords } from '@/lib/geo';
 import { supabase } from '@/lib/supabase';
 import { useApp } from '@/state/AppState';
 import { colors, space } from '@/theme/tokens';
@@ -86,6 +87,15 @@ export default function ProviderProfile() {
         <Text variant="small" color="muted">
           {distance(p.distance_m)} • Replies in ~{p.reply_minutes} min
         </Text>
+        <Button
+          size="sm"
+          variant="ghost"
+          align="start"
+          label="Open in Maps"
+          icon={<MapPin size={16} color={colors.greenDark} />}
+          style={{ alignSelf: 'flex-start' }}
+          onPress={() => Linking.openURL(directionsUrl(providerCoords(p)))}
+        />
       </View>
       {p.on_break ? (
         <Notice tone="warning" title="On a break" body="Message to agree a time." />

@@ -9,6 +9,8 @@ export type Profile = {
   role: AccountRole;
   location: string;
   notifications_enabled: boolean;
+  lat?: number | null;
+  lng?: number | null;
 };
 
 export type Category = { slug: string; name: string; group_name: string; icon: string; sort: number };
@@ -30,6 +32,8 @@ export type Provider = {
   rating: number;
   review_count: number;
   location: string;
+  lat: number | null;
+  lng: number | null;
   distance_m: number;
   available_now: boolean;
   takes_urgent: boolean;

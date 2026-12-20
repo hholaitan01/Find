@@ -103,6 +103,7 @@ export default function Home() {
         <ProviderCard key={p.id} provider={p} />
       ))}
 
+      <Button variant="secondary" label="See providers on a map" onPress={() => router.push('/map')} />
       <Button variant="secondary" label="Browse every kind of service" onPress={() => router.push('/categories')} />
 
       {!myProvider ? (

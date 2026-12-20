@@ -1,5 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { MapPin } from 'lucide-react-native';
+import { Map as MapIcon, MapPin } from 'lucide-react-native';
 import { StyleSheet, View, useWindowDimensions } from 'react-native';
 
 import { Button } from '@/components/Button';
@@ -89,6 +89,12 @@ export default function Results() {
             label="Change location"
             icon={<MapPin size={16} color={colors.greenDark} />}
             onPress={() => router.push('/location')}
+          />
+          <Button
+            variant="ghost"
+            label="See them on a map"
+            icon={<MapIcon size={16} color={colors.greenDark} />}
+            onPress={() => router.push({ pathname: '/map', params: cleanParams(params) })}
           />
         </>
       ) : null}
