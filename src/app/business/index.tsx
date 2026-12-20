@@ -169,6 +169,7 @@ function Dashboard() {
             onPress={() => router.push({ pathname: '/jobs/[id]/provider', params: { id: pending[0].id } })}
           />
         ) : null}
+        <Button variant="secondary" label="Quote requests near you" onPress={() => router.push('/business/quotes')} />
         <Button variant="secondary" label="Browse urgent job requests" onPress={() => router.push('/business/requests')} />
         <Button variant="secondary" label="Manage work photos" onPress={() => router.push('/business/photos')} />
         <Button

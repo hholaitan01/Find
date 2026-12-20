@@ -91,6 +91,11 @@ export default function Results() {
             onPress={() => router.push('/location')}
           />
           <Button
+            variant="secondary"
+            label="Get quotes instead"
+            onPress={() => router.push({ pathname: '/quotes/new', params: { ...(params.category ? { category: params.category } : {}), ...(params.urgent ? { urgent: '1' } : {}) } })}
+          />
+          <Button
             variant="ghost"
             label="See them on a map"
             icon={<MapIcon size={16} color={colors.greenDark} />}

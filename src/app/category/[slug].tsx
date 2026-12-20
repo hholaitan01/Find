@@ -37,6 +37,9 @@ export default function CategoryScreen() {
           onPress={() => router.push({ pathname: '/filters', params: { category: slug } })}
         />
       ) : null}
+      {list.length ? (
+        <Button label={`Get quotes from ${list.length > 1 ? 'several ' : ''}${category?.name.toLowerCase() ?? 'providers'}`} onPress={() => router.push({ pathname: '/quotes/new', params: { category: slug } })} />
+      ) : null}
       {providers.isLoading ? <Loading label="Finding people nearby" /> : null}
       {providers.isError ? <ErrorState onRetry={() => providers.refetch()} /> : null}
       {list.map((p) => (

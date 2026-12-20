@@ -68,6 +68,7 @@ export default function Home() {
         icon={<Zap size={16} color={colors.white} />}
         onPress={() => router.push({ pathname: '/results', params: { filter: 'urgent' } })}
       />
+      <Button variant="secondary" label="Get quotes from several providers" onPress={() => router.push('/quotes/new')} />
       <Row>
         <Chip label="Generator repair" onPress={() => router.push('/category/generator-repair')} />
         <Chip label="Driver for today" onPress={() => router.push('/category/driver-for-the-day')} />

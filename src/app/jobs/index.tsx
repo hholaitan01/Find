@@ -38,6 +38,7 @@ export default function Jobs() {
             <Chip label="Business" state={side === 'provider' ? 'selected' : 'default'} onPress={() => setSide('provider')} />
           </Row>
         ) : null}
+        {side === 'seeker' ? <Button variant="secondary" label="Your quote requests" onPress={() => router.push('/quotes')} /> : null}
         {jobs.isLoading ? <Loading /> : null}
         {jobs.isError ? <ErrorState onRetry={() => jobs.refetch()} /> : null}
         {jobs.isSuccess && !list.length ? (
