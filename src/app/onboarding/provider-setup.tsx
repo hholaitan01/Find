@@ -57,25 +57,25 @@ export default function ProviderSetup() {
   return (
     <Screen hideMode>
       <BackButton />
-      <PageTitle title="Tell people what you do" subtitle="Provider setup • You can change these later" />
+      <PageTitle title="Tell people what you do" subtitle="Provider setup" />
       <Text variant="label">Service</Text>
       <Button
         variant={error && !draft.service ? 'outline' : draft.service ? 'secondary' : 'outline'}
         align="start"
-        label={serviceName ?? 'Choose your main service'}
+        label={serviceName ?? 'Choose a service'}
         icon={<ChevronRight size={16} color={colors.muted} />}
         style={error && !draft.service ? { borderColor: colors.red, backgroundColor: colors.redLight } : undefined}
         onPress={() => router.push('/onboarding/provider-services')}
       />
       <Field
         label="Business name, optional"
-        placeholder="e.g. Tomi Woodworks"
+        placeholder="Your name or business"
         value={draft.businessName}
         onChangeText={(businessName) => updateDraft({ businessName })}
       />
       <Field
         label="Description"
-        placeholder="What do you do, and what makes your work good?"
+        placeholder="Describe your services"
         multiline
         value={draft.description}
         onChangeText={(description) => updateDraft({ description })}
@@ -83,13 +83,12 @@ export default function ProviderSetup() {
       />
       <Field
         label="Experience"
-        placeholder="Years of experience, e.g. 6"
-        keyboardType="number-pad"
+        placeholder="Years of experience"
         value={draft.experience}
         onChangeText={(experience) => updateDraft({ experience })}
       />
       {error ? <Notice tone="error" title="A few details are missing" body={error} /> : null}
-      <Button label="Continue" loading={busy} onPress={submit} />
+      <Button label="Add work photos" loading={busy} onPress={submit} />
     </Screen>
   );
 }

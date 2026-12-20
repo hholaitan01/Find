@@ -13,7 +13,7 @@ export default function NewJob() {
   const provider = useProvider(slug);
   const { myProvider } = useApp();
   return (
-    <SignInGate title="Sign in to request a job" subtitle="Job agreements are saved to your account.">
+    <SignInGate>
       {provider.data && provider.data.id !== myProvider?.id ? (
         <JobEditor provider={provider.data} />
       ) : (

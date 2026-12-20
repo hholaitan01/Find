@@ -20,15 +20,14 @@ export function useUpdateMyProvider() {
   };
 }
 
-export type Checklist = { label: string; done: boolean }[];
+export type Checklist = { key: string; label: string; done: boolean }[];
 
 export function profileChecklist(p: Provider, phoneVerified: boolean): Checklist {
   return [
-    { label: 'Phone verified', done: phoneVerified },
-    { label: 'Location selected', done: !!p.location },
-    { label: 'Service description', done: (p.about ?? '').trim().length >= 30 },
-    { label: 'At least one work photo', done: (p.provider_photos?.length ?? 0) > 0 },
-    { label: 'Pricing', done: p.starting_price > 0 },
+    { key: 'phone', label: 'Phone verified', done: phoneVerified },
+    { key: 'location', label: 'Location selected', done: !!p.location },
+    { key: 'description', label: 'Service description', done: (p.about ?? '').trim().length >= 30 },
+    { key: 'photos', label: 'At least one work photo', done: (p.provider_photos?.length ?? 0) > 0 },
   ];
 }
 
@@ -52,14 +51,16 @@ export function usePendingRequests() {
 }
 
 export const SETTINGS_OPTIONS = {
-  service_area: ['Nearby only, up to 5 km', 'Lagos Mainland, up to 15 km', 'Lagos, up to 30 km', 'Remote, across Nigeria'],
+  location: ['Yaba, Lagos', 'Surulere, Lagos', 'Ikeja, Lagos', 'Gbagada, Lagos'],
+  service_area: ['Yaba and nearby, up to 5 km', 'Lagos Mainland, up to 15 km', 'Lagos, up to 30 km', 'Remote, across Nigeria'],
   work_mode: ['On-site visits', 'Remote work', 'On-site and remote'],
   working_hours: ['Mon–Sat, 8am–6pm', 'Mon–Fri, 9am–5pm', 'Every day, by appointment'],
-  next_available: ['Today', 'Tomorrow, 10:00', 'Saturday, 09:00', 'Next Monday, 09:00'],
+  next_available: ['Tomorrow, 10:00', 'Saturday, 09:00', 'Next Monday, 09:00'],
   pricing_kind: ['Starting price', 'Hourly rate', 'Fixed quote'],
-  starting_price: [5000, 15000, 25000, 50000],
-  call_out_fee: [
-    'Inspection included in your area',
+  starting_price: [5000, 15000, 25000],
+  /** "Inspection included within Yaba" uses the business's own area. */
+  callOutFees: (location: string) => [
+    `Inspection included within ${location.split(',')[0]}`,
     '₦5,000 inspection fee, credited toward the job',
     'Travel fee quoted outside the service area',
   ],

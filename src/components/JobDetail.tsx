@@ -1,16 +1,18 @@
 import { router } from 'expo-router';
-import { FileText, Image as ImageIcon, MessageCircle } from 'lucide-react-native';
+import { FileText, Image as ImageIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
-import { useJob, useJobAttachments, useJobReview, openConversation } from '@/lib/api';
-import { attachmentUrl, fileSize, jobErrorMessage, updateJob, useInvalidateJob } from '@/lib/jobs';
-import { supabase } from '@/lib/supabase';
+import { useJob, useJobAttachments, useJobReview } from '@/lib/api';
+import { addPairToPortfolio, attachmentUrl, fileSize, jobErrorMessage, jobTitle, updateJob, useInvalidateJob } from '@/lib/jobs';
+import { labelToDate } from '@/lib/slots';
 import type { Job } from '@/lib/types';
 import { useApp } from '@/state/AppState';
 import { colors, radius, space } from '@/theme/tokens';
 import { Button } from './Button';
+import { JobProgress } from './JobProgress';
 import { JobSummary } from './JobSummary';
+import { PaymentPanel } from './PaymentPanel';
 import { Screen } from './Screen';
 import { Text } from './Text';
 import { BackButton, Card, ErrorState, Loading, Notice, PageTitle, SectionTitle } from './blocks';
@@ -18,20 +20,20 @@ import { BackButton, Card, ErrorState, Loading, Notice, PageTitle, SectionTitle 
 type Confirm = 'cancel' | 'complete' | 'decline' | null;
 
 const SEEKER_COPY: Record<Job['status'], [string, string]> = {
-  draft: ['Draft request', 'Finish the details and send it to the provider.'],
-  pending: ['Waiting for a response', 'Your job request has been sent. You’ll be notified when the provider replies.'],
-  accepted: ['Your job agreement', 'The provider accepted the scope, price and time.'],
+  draft: ['Review the job status', 'Complete the work after the provider accepts the agreement.'],
+  pending: ['Waiting for a response', 'Your job request has been sent.'],
+  accepted: ['Your job agreement', 'Review the latest status and agreed details.'],
   declined: ['Request declined', 'Choose another provider or revise your request.'],
-  completed: ['Work completed', 'Share your experience to help other customers.'],
+  completed: ['Work completed', 'Share your experience after reviewing the work.'],
   cancelled: ['Job cancelled', 'Your agreement history is preserved.'],
 };
 const PROVIDER_COPY: Record<Job['status'], [string, string]> = {
-  draft: ['Draft', 'The customer hasn’t sent this request yet.'],
-  pending: ['Review this job request', 'Review the written scope before accepting.'],
-  accepted: ['Job agreed', 'Keep the customer updated in chat.'],
-  declined: ['Request declined', 'The customer has been told.'],
-  completed: ['Work completed', 'The customer can now leave a review.'],
-  cancelled: ['Job cancelled', 'This agreement is closed.'],
+  draft: ['Review the job status', 'The customer hasn’t sent this request yet.'],
+  pending: ['Review this job request', 'Provider view'],
+  accepted: ['Your job agreement', 'Review the latest status and agreed details.'],
+  declined: ['Request declined', 'The customer will receive a status update.'],
+  completed: ['Work completed', 'The customer can now share their experience.'],
+  cancelled: ['Job cancelled', 'Your agreement history is preserved.'],
 };
 
 /** Job pending / accepted / details / declined / cancelled / completed, plus confirm dialogs, for either party. */
@@ -44,6 +46,7 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [portfolio, setPortfolio] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const j = job.data;
 
   if (job.isLoading) {
@@ -83,35 +86,18 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
     }
   };
 
-  const message = async () => {
-    setBusy('message');
-    try {
-      let convoId: string | undefined;
-      if (isProvider) {
-        const { data } = await supabase.from('conversations').select('id').eq('seeker_id', j.seeker_id).eq('provider_id', j.provider_id).maybeSingle();
-        convoId = data?.id;
-      } else if (userId) {
-        convoId = await openConversation(userId, j.provider_id);
-      }
-      if (convoId) router.push({ pathname: '/chat/[id]', params: { id: convoId } });
-      else setError('The customer hasn’t started a conversation with you yet.');
-    } catch {
-      setError('Unable to open the conversation.');
-    } finally {
-      setBusy(null);
-    }
-  };
-
   if (confirm) {
     const copy = {
-      cancel: ['Cancel this job?', 'The other person will see a cancelled status. The agreement history is kept.', 'Cancel job', 'Keep job'],
-      complete: ['Is the work complete?', 'Confirm after reviewing the agreed work.', 'Yes, mark as complete', 'Not yet'],
-      decline: ['Decline this request?', 'The customer will receive a status update.', 'Decline request', 'Go back'],
+      cancel: ['Cancel this job?', 'The agreement will show a cancelled status.', 'Confirm cancellation', 'Keep job'],
+      complete: isProvider
+        ? ['Is the work complete?', 'The customer is asked to confirm. Any held payment is released to you after they confirm, or in 48 hours.', 'Confirm completion', 'Keep job open']
+        : ['Is the work complete?', 'Confirm after reviewing the agreed work. Any payment held by Find is released to the provider.', 'Confirm completion', 'Keep job open'],
+      decline: ['Decline this request?', 'The customer will receive a status update.', 'Decline request', 'Keep reviewing'],
     }[confirm];
     return (
       <Screen>
+        <BackButton onPressOverride={() => setConfirm(null)} />
         <PageTitle title={copy[0]} subtitle={copy[1]} />
-        <JobSummary job={j} who={who} />
         {error ? <Notice tone="error" title="Not updated" body={error} /> : null}
         <Button
           variant={confirm === 'complete' ? 'primary' : 'urgent'}
@@ -124,6 +110,25 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
     );
   }
 
+  const files = attachments.data ?? [];
+  const beforePhoto = [...files].reverse().find((a) => a.kind === 'photo' && a.stage === 'before');
+  const afterPhoto = [...files].reverse().find((a) => a.kind === 'photo' && a.stage === 'after');
+  const groups = [
+    { key: 'before', title: 'Before the work', items: files.filter((a) => a.stage === 'before') },
+    { key: 'after', title: 'After the work', items: files.filter((a) => a.stage === 'after') },
+    { key: 'other', title: 'Other files', items: files.filter((a) => !a.stage || a.stage === 'other') },
+  ].filter((g) => g.items.length);
+  const addToPortfolio = async () => {
+    if (!beforePhoto || !afterPhoto || !userId || !j.provider_id) return;
+    setPortfolio('busy');
+    try {
+      await addPairToPortfolio(userId, j.provider_id, beforePhoto.path, afterPhoto.path, jobTitle(j.description));
+      setPortfolio('done');
+    } catch {
+      setPortfolio('error');
+    }
+  };
+
   const proposalFromOther = j.proposed_time && j.proposed_by && j.proposed_by !== userId;
 
   return (
@@ -131,7 +136,7 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
       <BackButton to={isProvider ? '/business' : '/jobs'} />
       <PageTitle title={title} subtitle={subtitle} />
       {isProvider && j.status === 'pending' ? (
-        <Notice title={`New request from ${j.profiles?.full_name?.split(' ')[0] || 'a customer'}`} body="Agree changes in chat before accepting." />
+        <Notice title={`New request from ${j.profiles?.full_name?.split(' ')[0] || 'a customer'}`} body="Review the written scope before accepting." />
       ) : null}
       <JobSummary job={j} who={who} />
 
@@ -141,7 +146,9 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
             size="sm"
             label="Accept new time"
             loading={busy === 'time'}
-            onPress={() => act('time', { scheduled_for: j.proposed_time, proposed_time: null, proposed_by: null })}
+            onPress={() =>
+              act('time', { scheduled_for: j.proposed_time, scheduled_at: labelToDate(j.proposed_time)?.toISOString() ?? null, proposed_time: null, proposed_by: null })
+            }
           />
           <Button size="sm" variant="secondary" label="Keep current time" onPress={() => act('keep', { proposed_time: null, proposed_by: null })} />
         </Notice>
@@ -151,34 +158,56 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
       ) : null}
       {error ? <Notice tone="error" title="Not updated" body={error} /> : null}
 
+      <JobProgress job={j} isProvider={isProvider} />
+      <PaymentPanel job={j} isProvider={isProvider} />
+
       {/* Primary actions per state */}
       {isProvider && j.status === 'pending' ? (
         <>
-          <Button label="Accept job" loading={busy === 'accept'} onPress={() => act('accept', { status: 'accepted' })} />
-          <Button variant="secondary" label="Propose another time" onPress={() => router.push({ pathname: '/jobs/[id]/reschedule', params: { id: j.id } })} />
-          <Button variant="outline" label="Decline" onPress={() => setConfirm('decline')} />
+          <Button label="Accept request" loading={busy === 'accept'} onPress={() => act('accept', { status: 'accepted' })} />
+          <Button variant="secondary" label="Suggest another time" onPress={() => router.push({ pathname: '/jobs/[id]/reschedule', params: { id: j.id } })} />
+          <Button variant="outline" label="Decline request" onPress={() => setConfirm('decline')} />
         </>
       ) : null}
       {!isProvider && j.status === 'draft' ? (
-        <Button label="Finish and send" onPress={() => router.push({ pathname: '/jobs/[id]/edit', params: { id: j.id } })} />
+        <Button label="View request" onPress={() => router.push({ pathname: '/jobs/[id]/edit', params: { id: j.id } })} />
       ) : null}
       {!isProvider && j.status === 'declined' ? (
         <>
           <Button label="Find another provider" onPress={() => router.push('/results')} />
-          <Button variant="secondary" label="Revise request" onPress={() => router.push({ pathname: '/jobs/[id]/edit', params: { id: j.id } })} />
+          <Button variant="secondary" label="Edit request" onPress={() => router.push({ pathname: '/jobs/[id]/edit', params: { id: j.id } })} />
         </>
       ) : null}
       {j.status === 'accepted' ? (
         <>
-          <Button label="Mark work as complete" onPress={() => setConfirm('complete')} />
+          <Button variant="secondary" label="Share an attachment" onPress={() => router.push({ pathname: '/jobs/[id]/attachments', params: { id: j.id } })} />
           <Button variant="secondary" label="Request a new time" onPress={() => router.push({ pathname: '/jobs/[id]/reschedule', params: { id: j.id } })} />
+          <Button label="Mark work complete" onPress={() => setConfirm('complete')} />
         </>
       ) : null}
       {!isProvider && j.status === 'pending' ? (
         <Button variant="secondary" label="Request a new time" onPress={() => router.push({ pathname: '/jobs/[id]/reschedule', params: { id: j.id } })} />
       ) : null}
+      {isProvider && j.status === 'completed' && !afterPhoto ? (
+        <Notice title="Add an after photo" body="A photo of the finished work protects you if there’s a question later, and can go in your portfolio.">
+          <Button size="sm" label="Add after photo" onPress={() => router.push({ pathname: '/jobs/[id]/attachments', params: { id: j.id, stage: 'after' } })} />
+        </Notice>
+      ) : null}
+      {isProvider && j.status === 'completed' && beforePhoto && afterPhoto ? (
+        portfolio === 'done' ? (
+          <Notice tone="success" title="Added to your portfolio" body="Customers can see the before and after in your gallery." />
+        ) : (
+          <>
+            {portfolio === 'error' ? <Notice tone="error" title="Not added" body="Check your connection and try again." /> : null}
+            <Button variant="secondary" label="Add before and after to my portfolio" loading={portfolio === 'busy'} onPress={addToPortfolio} />
+          </>
+        )
+      ) : null}
+      {!isProvider && j.status === 'completed' && j.providers?.slug ? (
+        <Button variant="secondary" label={`Book ${j.providers.business_name.split(' ')[0]} again`} onPress={() => router.push({ pathname: '/jobs/new', params: { provider: j.providers!.slug } })} />
+      ) : null}
       {!isProvider && j.status === 'completed' && !review.data && !review.isLoading ? (
-        <Button label="Leave a review" onPress={() => router.push({ pathname: '/jobs/[id]/review', params: { id: j.id } })} />
+        <Button label="Write a review" onPress={() => router.push({ pathname: '/jobs/[id]/review', params: { id: j.id } })} />
       ) : null}
       {review.data ? (
         <Card style={{ backgroundColor: colors.greenLight, borderColor: colors.greenLight }}>
@@ -201,17 +230,16 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
         </Card>
       ) : null}
 
-      <Button
-        variant="secondary"
-        label={isProvider ? 'Message customer' : 'Message provider'}
-        loading={busy === 'message'}
-        icon={<MessageCircle size={16} color={colors.greenDark} />}
-        onPress={message}
-      />
-
       <SectionTitle>Shared attachments</SectionTitle>
-      {attachments.data?.length ? (
-        attachments.data.map((a) => (
+      {groups.length ? (
+        groups.map((g) => (
+          <View key={g.key} style={{ gap: space[8] }}>
+            {groups.length > 1 || g.key !== 'other' ? (
+              <Text variant="caption" color="muted">
+                {g.title}
+              </Text>
+            ) : null}
+            {g.items.map((a) => (
           <Pressable
             key={a.id}
             accessibilityRole="link"
@@ -228,18 +256,23 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
               </Text>
             </View>
           </Pressable>
+            ))}
+          </View>
         ))
       ) : (
         <Text variant="small" color="muted">
           No attachments shared
         </Text>
       )}
-      {j.status !== 'cancelled' ? (
-        <Button variant="outline" label="Share a photo or document" onPress={() => router.push({ pathname: '/jobs/[id]/attachments', params: { id: j.id } })} />
+      {j.status === 'pending' || j.status === 'draft' ? (
+        <Button variant="outline" label="Share an attachment" onPress={() => router.push({ pathname: '/jobs/[id]/attachments', params: { id: j.id, stage: 'before' } })} />
       ) : null}
 
       {['draft', 'pending', 'accepted'].includes(j.status) ? (
         <Button variant="ghost" label={j.status === 'pending' && !isProvider ? 'Cancel request' : 'Cancel job'} onPress={() => setConfirm('cancel')} />
+      ) : null}
+      {['completed', 'cancelled'].includes(j.status) ? (
+        <Button variant="secondary" label="Back to jobs" onPress={() => router.navigate(isProvider ? '/business' : '/jobs')} />
       ) : null}
       {j.status === 'cancelled' && !isProvider ? <Button variant="secondary" label="Find another provider" onPress={() => router.push('/results')} /> : null}
     </Screen>

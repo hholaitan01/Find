@@ -13,6 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useApp } from '@/state/AppState';
+import { usePrefs } from '@/state/Preferences';
 import { colors, CONTENT_MAX_WIDTH, space } from '@/theme/tokens';
 import { BottomNav, type Tab } from './BottomNav';
 import { Button } from './Button';
@@ -34,6 +35,7 @@ type Props = {
 
 export function Header({ hideMode }: { hideMode?: boolean }) {
   const { mode, setMode } = useApp();
+  const { t } = usePrefs();
   return (
     <View style={styles.header}>
       <Logo
@@ -46,7 +48,7 @@ export function Header({ hideMode }: { hideMode?: boolean }) {
         <View style={styles.mode} accessibilityRole="tablist">
           <Button
             size="sm"
-            label="Hiring"
+            label={t('mode.hiring')}
             variant={mode === 'hiring' ? 'primary' : 'secondary'}
             style={styles.modeBtn}
             onPress={() => {
@@ -56,7 +58,7 @@ export function Header({ hideMode }: { hideMode?: boolean }) {
           />
           <Button
             size="sm"
-            label="Working"
+            label={t('mode.working')}
             variant={mode === 'working' ? 'primary' : 'secondary'}
             style={styles.modeBtn}
             onPress={() => {

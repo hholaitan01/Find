@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 
 import { useApp } from '@/state/AppState';
+import { withDistance } from './geo';
 import { supabase } from './supabase';
 import type { Category, Conversation, Job, JobAttachment, Message, Notification, Provider, Review } from './types';
 
@@ -44,54 +45,64 @@ export function useBlockedIds() {
 }
 
 export function useProviders(filter: ProviderFilter = {}) {
-  const categories = useCategories().data;
+  const { origin } = useApp();
   const blocked = useBlockedIds().data;
   return useQuery({
-    queryKey: ['providers', filter, blocked?.length ?? 0],
-    enabled: !filter.q || !!categories,
+    queryKey: ['providers', filter, blocked?.length ?? 0, origin.lat, origin.lng],
     queryFn: async () => {
       let query = supabase.from('providers').select(PROVIDER_SELECT).eq('published', true);
       if (filter.category) query = query.eq('category_slug', filter.category);
       if (filter.urgent) query = query.eq('takes_urgent', true).eq('on_break', false);
       if (filter.available) query = query.eq('available_now', true).eq('on_break', false);
+      let ranked: string[] | null = null;
       if (filter.q) {
-        const term = filter.q.trim().replace(/[%,()]/g, ' ');
-        const words = term.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
-        const catMatches = (categories ?? [])
-          .filter((c) => words.some((w) => c.name.toLowerCase().includes(w) || c.slug.includes(w)))
-          .map((c) => c.slug);
-        const ors = words.flatMap((w) => [`business_name.ilike.%${w}%`, `tagline.ilike.%${w}%`, `about.ilike.%${w}%`]);
-        if (catMatches.length) ors.push(`category_slug.in.(${catMatches.join(',')})`);
-        if (ors.length) query = query.or(ors.join(','));
+        // Server-side search: everyday words, typos, then rating, distance, reply speed and verification.
+        const { data: hits, error: rpcErr } = await supabase.rpc('search_providers', {
+          p_q: filter.q.trim(),
+          p_lat: origin.lat,
+          p_lng: origin.lng,
+          p_category: filter.category ?? null,
+          p_urgent: !!filter.urgent,
+          p_available: !!filter.available,
+        });
+        if (rpcErr) throw rpcErr;
+        ranked = ((hits as { id: string }[] | null) ?? []).map((h) => h.id);
+        if (!ranked.length) return [];
+        query = query.in('id', ranked);
       }
       const { data, error } = await query;
       if (error) throw error;
-      const list = (data as Provider[]).filter((p) => !blocked?.includes(p.id));
+      const list = (data as Provider[]).filter((p) => !blocked?.includes(p.id)).map((p) => withDistance(p, origin));
+      if (ranked && (!filter.sort || filter.sort === 'recommended')) {
+        return list.sort((a, b) => ranked!.indexOf(a.id) - ranked!.indexOf(b.id));
+      }
       return sortProviders(list, filter.sort);
     },
   });
 }
 
 export function useProvider(slug: string | undefined) {
+  const { origin } = useApp();
   return useQuery({
-    queryKey: ['provider', slug],
+    queryKey: ['provider', slug, origin.lat, origin.lng],
     enabled: !!slug,
     queryFn: async () => {
       const { data, error } = await supabase.from('providers').select(PROVIDER_SELECT).eq('slug', slug!).maybeSingle();
       if (error) throw error;
-      return data as Provider | null;
+      return data ? withDistance(data as Provider, origin) : null;
     },
   });
 }
 
 export function useProviderById(id: string | undefined) {
+  const { origin } = useApp();
   return useQuery({
-    queryKey: ['provider-id', id],
+    queryKey: ['provider-id', id, origin.lat, origin.lng],
     enabled: !!id,
     queryFn: async () => {
       const { data, error } = await supabase.from('providers').select(PROVIDER_SELECT).eq('id', id!).maybeSingle();
       if (error) throw error;
-      return data as Provider | null;
+      return data ? withDistance(data as Provider, origin) : null;
     },
   });
 }
@@ -282,6 +293,27 @@ export function useNotifications() {
       const { data, error } = await supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(50);
       if (error) throw error;
       return data as Notification[];
+    },
+  });
+}
+
+/** The signed-in customer's past jobs with one provider, newest first. */
+export function useHistoryWith(providerId: string | undefined) {
+  const { userId } = useApp();
+  return useQuery({
+    queryKey: ['history', providerId, userId],
+    enabled: !!providerId && !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('jobs')
+        .select('id, description, status, price, scheduled_for, updated_at')
+        .eq('provider_id', providerId!)
+        .eq('seeker_id', userId!)
+        .in('status', ['completed', 'accepted', 'pending'])
+        .order('updated_at', { ascending: false })
+        .limit(5);
+      if (error) throw error;
+      return data as Pick<Job, 'id' | 'description' | 'status' | 'price' | 'scheduled_for' | 'updated_at'>[];
     },
   });
 }

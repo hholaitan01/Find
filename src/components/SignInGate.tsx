@@ -5,28 +5,20 @@ import { useApp } from '@/state/AppState';
 import { Button } from './Button';
 import { Screen } from './Screen';
 import type { Tab } from './BottomNav';
-import { PageTitle } from './blocks';
+import { BackButton, PageTitle } from './blocks';
 
-/** Renders children only for signed-in users; otherwise a sign-in prompt that returns here afterwards. */
-export function SignInGate({
-  children,
-  title = 'Sign in to continue',
-  subtitle = 'Use your phone number to sign in or create a free account.',
-  tab,
-}: {
-  children: ReactNode;
-  title?: string;
-  subtitle?: string;
-  tab?: Tab;
-}) {
+/** Renders children only for signed-in users; otherwise the "Find your people" sign-in screen. */
+export function SignInGate({ children, tab }: { children: ReactNode; tab?: Tab }) {
   const { userId } = useApp();
   const path = usePathname();
   if (userId) return <>{children}</>;
   return (
     <Screen tab={tab}>
-      <PageTitle title={title} subtitle={subtitle} />
+      <BackButton to="/" label="Home" />
+      <PageTitle title="Find your people" subtitle="Browse services or sign in to continue your conversations." />
       <Button label="Sign in" onPress={() => router.push({ pathname: '/auth/sign-in', params: { returnTo: path } })} />
       <Button variant="secondary" label="Create an account" onPress={() => router.push('/onboarding')} />
+      <Button variant="secondary" label="Browse services" onPress={() => router.push('/categories')} />
     </Screen>
   );
 }

@@ -48,3 +48,10 @@ export const LAGOS_AREAS = [
   'Gbagada, Lagos',
   'Ajah, Lagos',
 ];
+
+/** "Aug 2026" */
+export function monthYear(iso: string) {
+  const d = new Date(iso);
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  return `${months[d.getMonth()]} ${d.getFullYear()}`;
+}

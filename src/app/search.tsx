@@ -1,25 +1,29 @@
 import { router } from 'expo-router';
 import { MapPin } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Field } from '@/components/Field';
 import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
-import { BackButton, Notice, PageTitle, SectionTitle } from '@/components/blocks';
+import { Chip } from '@/components/Chip';
+import { BackButton, PageTitle, Row, SectionTitle } from '@/components/blocks';
 import { useCategories } from '@/lib/api';
 import { POPULAR_SEARCHES } from '@/lib/search';
+import { useRecentSearches, useSavedSearches } from '@/lib/savedSearches';
 import { useApp } from '@/state/AppState';
-import { colors, space } from '@/theme/tokens';
+import { usePrefs } from '@/state/Preferences';
+import { colors } from '@/theme/tokens';
 
 /** "Search", "Search typed" and "Search no match". */
 export default function Search() {
   const { location } = useApp();
+  const { t } = usePrefs();
   const categoriesQuery = useCategories();
   const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data]);
   const [q, setQ] = useState('');
+  const recent = useRecentSearches();
+  const saved = useSavedSearches();
   const term = q.trim().toLowerCase();
 
   const matches = useMemo(() => {
@@ -33,6 +37,7 @@ export default function Search() {
 
   const submit = () => {
     if (!term) return;
+    recent.add(q);
     router.push({ pathname: '/results', params: { q: q.trim() } });
   };
 
@@ -42,12 +47,12 @@ export default function Search() {
     <Screen tab="search">
       <BackButton to="/" />
       <PageTitle
-        title={!typed ? 'What do you need?' : matches.length ? 'Find a service' : 'Search your way'}
-        subtitle={!typed ? 'Search by service, keyword or neighbourhood.' : undefined}
+        title={!typed ? t('search.title') : matches.length ? 'Find a service' : 'Search your way'}
+        subtitle={!typed ? t('search.subtitle') : undefined}
       />
       <Field
         label="Service or keyword"
-        placeholder="e.g. generator not starting"
+        placeholder="Try generator repair, design…"
         value={q}
         onChangeText={setQ}
         autoFocus
@@ -61,9 +66,57 @@ export default function Search() {
         onPress={() => router.push('/location')}
       />
 
+      <Button label={t('search.find')} onPress={typed ? submit : () => router.push('/results')} />
+      {typed ? <Button variant="secondary" label="Clear search" onPress={() => setQ('')} /> : null}
+
+      {typed && matches.length ? (
+        <>
+          <SectionTitle>Matching services</SectionTitle>
+          {matches.slice(0, 5).map((c) => (
+            <Button
+              key={c.slug}
+              variant="outline"
+              align="start"
+              label={c.name}
+              icon={<CategoryIcon name={c.icon} size={16} />}
+              onPress={() => router.push({ pathname: '/category/[slug]', params: { slug: c.slug } })}
+            />
+          ))}
+        </>
+      ) : null}
+
+      {!typed && recent.list.length ? (
+        <>
+          <SectionTitle>Recent searches</SectionTitle>
+          <Row style={{ flexWrap: 'wrap' }}>
+            {recent.list.map((r) => (
+              <Chip key={r} label={r} onPress={() => router.push({ pathname: '/results', params: { q: r } })} />
+            ))}
+          </Row>
+          <Button size="sm" variant="ghost" align="start" label="Clear recent searches" onPress={() => recent.clear()} />
+        </>
+      ) : null}
+
+      {!typed && saved.data?.length ? (
+        <>
+          <SectionTitle>Saved searches</SectionTitle>
+          {saved.data.map((sv) => (
+            <Row key={sv.id} style={{ alignItems: 'center' }}>
+              <Button
+                style={{ flex: 1 }}
+                variant="outline"
+                align="start"
+                label={sv.label}
+                onPress={() => router.push({ pathname: '/results', params: { ...(sv.q ? { q: sv.q } : {}), ...(sv.category_slug ? { category: sv.category_slug } : {}) } })}
+              />
+              <Button size="sm" variant="ghost" label="Remove" onPress={() => saved.remove(sv.id)} />
+            </Row>
+          ))}
+        </>
+      ) : null}
+
       {!typed ? (
         <>
-          <Button label="Search" onPress={() => router.push('/results')} />
           <SectionTitle>Popular searches</SectionTitle>
           {POPULAR_SEARCHES.map((s) => (
             <Button
@@ -75,35 +128,7 @@ export default function Search() {
               onPress={() => router.push({ pathname: '/category/[slug]', params: { slug: s.slug } })}
             />
           ))}
-          <Button variant="ghost" label="Browse all services" onPress={() => router.push('/categories')} />
-        </>
-      ) : null}
-
-      {typed && matches.length ? (
-        <View style={{ gap: space[12] }}>
-          <Text variant="label" color="muted">
-            Matching services
-          </Text>
-          {matches.slice(0, 5).map((c) => (
-            <Button
-              key={c.slug}
-              variant="outline"
-              align="start"
-              label={c.name}
-              detail={c.group_name}
-              icon={<CategoryIcon name={c.icon} size={16} />}
-              onPress={() => router.push({ pathname: '/category/[slug]', params: { slug: c.slug } })}
-            />
-          ))}
-          <Button label={`Search for “${q.trim()}”`} onPress={submit} />
-        </View>
-      ) : null}
-
-      {typed && !matches.length ? (
-        <>
-          <Notice tone="info" title="No service with that name" body="Search anyway to check providers’ descriptions." />
-          <Button label={`Search for “${q.trim()}”`} onPress={submit} />
-          <Button variant="secondary" label="Clear search" onPress={() => setQ('')} />
+          <Button variant="ghost" label="Browse categories" onPress={() => router.push('/categories')} />
         </>
       ) : null}
     </Screen>

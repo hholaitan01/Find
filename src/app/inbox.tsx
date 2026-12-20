@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 import { useState } from 'react';
 
 import { Button } from '@/components/Button';
@@ -21,7 +21,7 @@ export default function Inbox() {
   const list = convos.data ?? [];
 
   return (
-    <SignInGate tab="messages" title="Your conversations start here" subtitle="Sign in to message providers and keep track of replies.">
+    <SignInGate tab="messages">
       <Screen tab="messages" refreshing={convos.isRefetching} onRefresh={() => convos.refetch()}>
         <BackButton to="/" />
         {myProvider ? (
@@ -38,12 +38,14 @@ export default function Inbox() {
               title="Your conversations start here"
               subtitle={side === 'seeker' ? 'Message a provider to discuss a service.' : 'Customer enquiries will appear here.'}
             />
-            {side === 'seeker' ? <Button label="Find a service" onPress={() => router.push('/search')} /> : null}
+            {side === 'seeker' ? <Button label="Find a provider" onPress={() => router.push('/search')} /> : null}
           </>
         ) : null}
         {list.length ? (
           <>
-            <PageTitle title="Messages" subtitle="Your conversations, all in one place." />
+            <Text variant="body" color="muted">
+              Your conversations, all in one place.
+            </Text>
             {list.map((c) => {
               const last = c.messages?.[0];
               const mineIsProvider = side === 'provider';
@@ -61,14 +63,12 @@ export default function Inbox() {
                     {name}
                   </Text>
                   <Text variant="small" color="muted" numberOfLines={1}>
-                    {last ? `${last.from_provider === mineIsProvider ? 'You: ' : ''}${last.body || 'Attachment'}` : 'Tap to continue your conversation.'}
+                    {unread && last ? last.body || 'Attachment' : 'Tap to continue your conversation.'}
                   </Text>
-                  <View>
-                    <Text variant="caption" color="muted">
-                      {unread ? 'Unread • ' : ''}
-                      {timeAgo(c.last_message_at)}
-                    </Text>
-                  </View>
+                  <Text variant="caption" color="muted">
+                    {unread ? '1 unread • ' : ''}
+                    {timeAgo(c.last_message_at)}
+                  </Text>
                 </Pressable>
               );
             })}

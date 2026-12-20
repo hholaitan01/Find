@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { ImagePlus, Trash2 } from 'lucide-react-native';
+import { Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 
@@ -29,7 +29,7 @@ export default function WorkPhotos() {
     try {
       await addWorkPhoto(userId, myProvider.id, asset, asset.fileName?.replace(/\.\w+$/, '') ?? 'Work sample');
       await refreshProfile();
-      setStatus({ tone: 'success', title: 'Photo added', body: 'Customers can now see it on your profile.' });
+      setStatus({ tone: 'success', title: 'Photo added', body: '' });
     } catch {
       setStatus({ tone: 'error', title: 'Unable to upload', body: 'Check your connection, then try again.' });
     } finally {
@@ -59,10 +59,11 @@ export default function WorkPhotos() {
     return (
       <SignInGate>
         <Screen tab="business">
+          <BackButton to="/business" />
           <PageTitle title="Portfolio updated" subtitle="Your work-photo changes are saved." />
           <Notice title="Photos saved" body="Your portfolio is ready for customers to view." />
-          <Button label="Back to dashboard" onPress={() => router.navigate('/business')} />
-          <Button variant="secondary" label="View my public profile" onPress={() => router.push({ pathname: '/provider/[slug]', params: { slug: myProvider.slug } })} />
+          <Button label="Return to dashboard" onPress={() => router.navigate('/business')} />
+          <Button variant="secondary" label="View profile" onPress={() => router.push('/business/profile')} />
         </Screen>
       </SignInGate>
     );
@@ -73,7 +74,7 @@ export default function WorkPhotos() {
       <Screen tab="business">
         <BackButton to="/business" />
         <PageTitle title="Your work photos" subtitle="Add, review or remove portfolio images." />
-        {status ? <Notice tone={status.tone} title={status.title} body={status.body} /> : null}
+        {status ? <Notice tone={status.tone} title={status.title} body={status.body || undefined} /> : null}
         {photos.map((p) => (
           <Card key={p.id}>
             <Photo image={p.image} height={210} label={p.title} />
@@ -95,15 +96,9 @@ export default function WorkPhotos() {
             />
           </Card>
         ))}
-        {!photos.length ? <Notice tone="info" title="No photos yet" body="Profiles with work photos get more enquiries." /> : null}
-        <Button
-          variant={photos.length ? 'secondary' : 'primary'}
-          label="Add a work photo"
-          loading={busy === 'add'}
-          icon={<ImagePlus size={16} color={photos.length ? colors.greenDark : colors.white} />}
-          onPress={add}
-        />
-        <Button label="Done" variant={photos.length ? 'primary' : 'secondary'} onPress={() => setSaved(true)} />
+        <Button variant="secondary" label="+ Add photo" loading={busy === 'add'} onPress={add} />
+        <Button label="Save photos" onPress={() => setSaved(true)} />
+        <Button variant="ghost" label="Cancel" onPress={() => router.navigate('/business')} />
       </Screen>
     </SignInGate>
   );

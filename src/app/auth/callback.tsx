@@ -48,7 +48,7 @@ export default function AuthCallback() {
       {state === 'done' ? (
         <>
           <PageTitle title="Access restored" subtitle="Your account is ready." />
-          <Button label="Go to your account" onPress={() => router.replace('/account')} />
+          <Button label="Continue to account" onPress={() => router.replace('/account')} />
         </>
       ) : null}
       {state === 'error' ? (

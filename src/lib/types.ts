@@ -9,6 +9,10 @@ export type Profile = {
   role: AccountRole;
   location: string;
   notifications_enabled: boolean;
+  lat?: number | null;
+  lng?: number | null;
+  sms_backup?: boolean;
+  whatsapp_backup?: boolean;
 };
 
 export type Category = { slug: string; name: string; group_name: string; icon: string; sort: number };
@@ -30,12 +34,17 @@ export type Provider = {
   rating: number;
   review_count: number;
   location: string;
+  lat: number | null;
+  lng: number | null;
   distance_m: number;
   available_now: boolean;
   takes_urgent: boolean;
   availability_note: string;
   reply_minutes: number;
   verified: boolean;
+  id_verified?: boolean;
+  trade_verified?: boolean;
+  verified_at?: string | null;
   phone: string;
   background: BackgroundEntry[];
   service_area: string;
@@ -45,13 +54,14 @@ export type Provider = {
   pricing_kind: string;
   call_out_fee: string;
   on_break: boolean;
+  availability?: { days: number[]; start: number; end: number; slot: number } | null;
   profile_views: number;
   published: boolean;
   categories?: Pick<Category, 'name' | 'group_name'> | null;
   provider_photos?: ProviderPhoto[];
 };
 
-export type ProviderPhoto = { id: string; provider_id: string; image: string; title: string; caption: string; sort: number };
+export type ProviderPhoto = { id: string; provider_id: string; image: string; title: string; caption: string; sort: number; before_image?: string | null };
 
 export type Conversation = {
   id: string;
@@ -85,6 +95,10 @@ export type Job = {
   proposed_time: string | null;
   proposed_by: string | null;
   location: string | null;
+  scheduled_at?: string | null;
+  progress?: 'on_the_way' | 'arrived' | 'started' | null;
+  eta_minutes?: number | null;
+  progress_at?: string | null;
   status: JobStatus;
   created_at: string;
   updated_at: string;
@@ -92,7 +106,7 @@ export type Job = {
   profiles?: Pick<Profile, 'full_name'> | null;
 };
 
-export type JobAttachment = { id: string; job_id: string; path: string; kind: 'photo' | 'document'; name: string; size_bytes: number | null };
+export type JobAttachment = { id: string; job_id: string; path: string; kind: 'photo' | 'document'; name: string; size_bytes: number | null; stage?: 'before' | 'after' | 'other' };
 
 export type Review = {
   id: string;

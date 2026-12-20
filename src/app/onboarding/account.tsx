@@ -4,7 +4,6 @@ import { useState } from 'react';
 import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
 import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
 import { BackButton, Notice, PageTitle } from '@/components/blocks';
 import { authMessage, sendPhoneCode } from '@/lib/auth';
 import { isValidNgPhone } from '@/lib/format';
@@ -43,10 +42,10 @@ export default function Account() {
   return (
     <Screen hideMode>
       <BackButton to="/onboarding/role" />
-      <PageTitle title="Create your account" subtitle="Step 2 of 5 • Your details" />
+      <PageTitle title="Create your account" subtitle="Step 2 of 5" />
       <Field
         label="Full name"
-        placeholder="e.g. Tomi Adeyemi"
+        placeholder={error && !nameOk ? 'Add your full name' : 'Enter your full name'}
         autoComplete="name"
         textContentType="name"
         value={draft.fullName}
@@ -55,7 +54,7 @@ export default function Account() {
       />
       <Field
         label="Phone number"
-        placeholder="0803 000 0000"
+        placeholder="+234 phone number"
         keyboardType="phone-pad"
         autoComplete="tel"
         textContentType="telephoneNumber"
@@ -65,7 +64,7 @@ export default function Account() {
       />
       <Field
         label="Email"
-        placeholder="Optional — used for account recovery"
+        placeholder="you@example.com"
         keyboardType="email-address"
         autoCapitalize="none"
         autoComplete="email"
@@ -73,9 +72,6 @@ export default function Account() {
         onChangeText={(email) => updateDraft({ email })}
         state={error && !emailOk ? 'error' : 'default'}
       />
-      <Text variant="small" color="muted">
-        We’ll text a 6-digit code to verify your number. Your phone number is only shared when you choose to call someone.
-      </Text>
       {error ? <Notice tone="error" title={error.title} body={error.body} /> : null}
       <Button label="Continue" loading={busy} onPress={submit} />
     </Screen>

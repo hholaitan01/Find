@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
-import { Toggle } from '@/components/Toggle';
+import { OptionList } from '@/components/OptionList';
 import { BackButton, PageTitle, SectionTitle } from '@/components/blocks';
 import { cleanParams, readResultsParams } from '@/lib/search';
 
@@ -12,7 +12,6 @@ export default function Filters() {
   const params = readResultsParams(useLocalSearchParams());
   const [urgent, setUrgent] = useState(!!params.urgent);
   const [available, setAvailable] = useState(!!params.available);
-  const count = Number(urgent) + Number(available);
 
   const apply = () =>
     router.dismissTo({
@@ -25,12 +24,12 @@ export default function Filters() {
       <BackButton />
       <PageTitle title="Refine your search" />
       <SectionTitle>Availability and urgent help</SectionTitle>
-      <Toggle label="Takes urgent jobs" description="Same-day help when something can’t wait." value={urgent} onChange={setUrgent} />
-      <Toggle label="Available now" description="Providers who can start soon." value={available} onChange={setAvailable} />
-      <Button label={count ? `Show results (${count} ${count === 1 ? 'filter' : 'filters'})` : 'Show results'} onPress={apply} />
+      <OptionList options={[{ label: 'Urgent, same-day jobs', value: 'urgent' }]} selected={urgent ? 'urgent' : null} onSelect={() => setUrgent(!urgent)} />
+      <OptionList options={[{ label: 'Available now', value: 'available' }]} selected={available ? 'available' : null} onSelect={() => setAvailable(!available)} />
+      <Button label="Apply filters" onPress={apply} />
       <Button
         variant="secondary"
-        label="Clear filters"
+        label="Reset"
         onPress={() => {
           setUrgent(false);
           setAvailable(false);

@@ -1,5 +1,6 @@
 import * as ImagePicker from 'expo-image-picker';
 
+import { uploadQuality } from '@/state/Preferences';
 import { supabase } from './supabase';
 import type { Provider } from './types';
 
@@ -30,7 +31,7 @@ export async function saveMyProvider(userId: string, d: ProviderDetails, extra: 
     category_slug: d.service,
     about: description,
     tagline,
-    years_experience: Number(d.experience.replace(/\D/g, '')) || 0,
+    years_experience: Number(d.experience.match(/\d+/)?.[0] ?? 0),
     ...extra,
   };
   const { data: existing } = await supabase.from('providers').select('id').eq('owner_id', userId).maybeSingle();
@@ -59,7 +60,7 @@ export async function saveMyProvider(userId: string, d: ProviderDetails, extra: 
 
 /** Let the user pick an image from their library. Returns null if cancelled. */
 export async function pickImage() {
-  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.8, allowsEditing: true, aspect: [16, 10] });
+  const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: uploadQuality(0.8), allowsEditing: true, aspect: [16, 10] });
   if (res.canceled || !res.assets?.[0]) return null;
   return res.assets[0];
 }

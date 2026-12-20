@@ -32,15 +32,25 @@ export default function SignInCode() {
     }
   };
 
+  if (status === 'resent') {
+    return (
+      <Screen hideMode>
+        <BackButton label="Back" />
+        <PageTitle title="New code sent" subtitle={`Check your messages on ${toE164(phone)}.`} />
+        <Button label="Enter code" onPress={() => setStatus('idle')} />
+      </Screen>
+    );
+  }
+
   return (
     <Screen hideMode>
       <BackButton to="/auth/sign-in" />
       <PageTitle
         title={code.length === 6 ? 'Ready to sign in' : 'Enter your code'}
-        subtitle={`We sent a 6-digit code to ${toE164(phone)}.`}
+        subtitle={code.length === 6 ? `Verification code ${code} is ready.` : `We sent a 6-digit code to ${toE164(phone)}.`}
       />
       <Field
-        label="Verification code"
+        label={code.length === 6 ? 'Code' : 'Verification code'}
         placeholder="000000"
         keyboardType="number-pad"
         textContentType="oneTimeCode"
@@ -55,7 +65,6 @@ export default function SignInCode() {
         state={status === 'error' ? 'error' : code.length === 6 ? 'success' : 'default'}
       />
       {status === 'error' ? <Notice tone="error" title="Code not recognised" body={message} /> : null}
-      {status === 'resent' ? <Notice title="New code sent" body={`Check your messages on ${toE164(phone)}.`} /> : null}
       <Button label="Sign in" loading={busy} disabled={code.length !== 6} onPress={verify} />
       <Button
         variant="secondary"

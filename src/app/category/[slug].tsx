@@ -4,7 +4,7 @@ import { MapPin, SlidersHorizontal } from 'lucide-react-native';
 import { Button } from '@/components/Button';
 import { ProviderCard } from '@/components/ProviderCard';
 import { Screen } from '@/components/Screen';
-import { BackButton, ErrorState, Loading, Notice, PageTitle, Row } from '@/components/blocks';
+import { BackButton, ErrorState, Loading, Notice, PageTitle } from '@/components/blocks';
 import { useCategories, useProviders } from '@/lib/api';
 import { colors } from '@/theme/tokens';
 
@@ -23,22 +23,23 @@ export default function CategoryScreen() {
         title={category?.name ?? (categories.isLoading ? ' ' : 'Service')}
         subtitle={`${category?.group_name ?? 'Services'} • Near your selected area`}
       />
-      <Row>
+      <Button
+        variant="secondary"
+        label="Change location"
+        icon={<MapPin size={16} color={colors.greenDark} />}
+        onPress={() => router.push('/location')}
+      />
+      {list.length ? (
         <Button
-          style={{ flex: 1 }}
-          variant="secondary"
-          label="Area"
-          icon={<MapPin size={16} color={colors.greenDark} />}
-          onPress={() => router.push('/location')}
-        />
-        <Button
-          style={{ flex: 1 }}
           variant="secondary"
           label="Filters"
           icon={<SlidersHorizontal size={16} color={colors.greenDark} />}
           onPress={() => router.push({ pathname: '/filters', params: { category: slug } })}
         />
-      </Row>
+      ) : null}
+      {list.length ? (
+        <Button label={`Get quotes from ${list.length > 1 ? 'several ' : ''}${category?.name.toLowerCase() ?? 'providers'}`} onPress={() => router.push({ pathname: '/quotes/new', params: { category: slug } })} />
+      ) : null}
       {providers.isLoading ? <Loading label="Finding people nearby" /> : null}
       {providers.isError ? <ErrorState onRetry={() => providers.refetch()} /> : null}
       {list.map((p) => (
@@ -47,8 +48,8 @@ export default function CategoryScreen() {
       {providers.isSuccess && !list.length ? (
         <>
           <Notice tone="info" title="No providers here yet" body="Browse nearby services or try another category." />
-          <Button label="See all providers" onPress={() => router.push('/results')} />
-          <Button variant="secondary" label="Browse categories" onPress={() => router.navigate('/categories')} />
+          <Button label="Broaden to all services" onPress={() => router.push('/results')} />
+          <Button variant="secondary" label="Choose another service" onPress={() => router.navigate('/categories')} />
         </>
       ) : null}
     </Screen>

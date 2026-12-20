@@ -34,25 +34,26 @@ export default function Block() {
   };
 
   return (
-    <SignInGate title="Sign in to block" subtitle="Blocking is saved to your account.">
+    <SignInGate>
       <Screen>
         {done ? (
           <>
-            <PageTitle title="Provider blocked" subtitle={`${p?.business_name} can’t message you and won’t appear in your results.`} />
-            <Button label="Blocked providers" onPress={() => router.replace('/account/blocked')} />
-            <Button variant="secondary" label="Back to results" onPress={() => router.navigate('/results')} />
+            <BackButton label="Back" />
+            <PageTitle title="Provider blocked" subtitle="Contact controls for this provider are paused." />
+            <Button label="Manage blocked providers" onPress={() => router.replace('/account/blocked')} />
+            <Button variant="secondary" label="Browse services" onPress={() => router.navigate('/categories')} />
           </>
         ) : (
           <>
             <BackButton />
             <PageTitle
               title="Block this provider?"
-              subtitle="You will stop receiving messages from this provider, and they won’t appear in your results. You can unblock them later."
+              subtitle="You will stop receiving messages from this provider."
             />
             <Notice tone="info" title={p?.business_name ?? '…'} />
             {error ? <Notice tone="error" title="Not blocked" body={error} /> : null}
             <Button variant="urgent" label="Block provider" loading={busy} onPress={block} />
-            <Button variant="secondary" label="Cancel" onPress={() => router.back()} />
+            <Button variant="ghost" label="Cancel" onPress={() => router.back()} />
           </>
         )}
       </Screen>

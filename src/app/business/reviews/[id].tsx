@@ -58,14 +58,14 @@ export default function ReviewReply() {
           </>
         ) : done ? (
           <>
-            <PageTitle title="Response published" subtitle="Your response appears under the review on your profile." />
+            <PageTitle title="Response published" subtitle="Your response appears under the review." />
             <Notice title="Provider response" body={reply.trim()} />
-            <Button label="Back to dashboard" onPress={() => router.navigate('/business')} />
+            <Button label="Return to dashboard" onPress={() => router.navigate('/business')} />
           </>
         ) : (
           <>
             <BackButton to="/business" />
-            <PageTitle title="Reply to this review" subtitle="Respond to the customer. Replies are public." />
+            <PageTitle title="Reply to this review" subtitle="Provider view • Respond to the customer" />
             <Card>
               <Text variant="label">
                 {r.author_name} • {r.rating} {r.rating === 1 ? 'star' : 'stars'}
@@ -75,15 +75,15 @@ export default function ReviewReply() {
             {r.provider_reply ? <Notice tone="info" title="Your current response" body={r.provider_reply} /> : null}
             <Field
               label="Your response"
-              placeholder="e.g. Thank you for choosing us. We appreciate your feedback."
+              placeholder="Write your response"
               multiline
               value={reply}
               onChangeText={setReply}
               maxLength={500}
             />
             {error ? <Notice tone="error" title="Not published" body={error} /> : null}
-            <Button label="Publish response" loading={busy} onPress={publish} />
-            <Button variant="secondary" label="Cancel" onPress={() => router.back()} />
+            <Button label="Publish reply" loading={busy} onPress={publish} />
+            <Button variant="ghost" label="Cancel" onPress={() => router.back()} />
           </>
         )}
       </Screen>

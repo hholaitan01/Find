@@ -39,7 +39,7 @@ export default function SignIn() {
       <PageTitle title="Welcome back" subtitle={reason ?? 'Sign in with your phone number.'} />
       <Field
         label="Phone number"
-        placeholder="0803 000 0000"
+        placeholder="+234 phone number"
         keyboardType="phone-pad"
         autoComplete="tel"
         value={phone}
@@ -52,9 +52,9 @@ export default function SignIn() {
         state={error ? 'error' : ready ? 'success' : 'default'}
       />
       {error ? <Notice tone="error" title={error.title} body={error.body} /> : null}
-      <Button label="Send code" loading={busy} onPress={submit} />
-      <Button variant="secondary" label="Recover your account" onPress={() => router.push('/auth/recovery')} />
-      <Button variant="ghost" label="New to Find? Create an account" onPress={() => router.push('/onboarding')} />
+      <Button label="Send verification code" loading={busy} onPress={submit} />
+      <Button variant="secondary" label="Recover account access" onPress={() => router.push('/auth/recovery')} />
+      <Button variant="ghost" label="Create an account" onPress={() => router.push('/onboarding')} />
     </Screen>
   );
 }
