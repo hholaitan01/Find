@@ -6,8 +6,7 @@ import { Linking, Platform } from 'react-native';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { SignInGate } from '@/components/SignInGate';
-import { Toggle } from '@/components/Toggle';
-import { BackButton, Notice, PageTitle } from '@/components/blocks';
+import { BackButton, PageTitle } from '@/components/blocks';
 import { supabase } from '@/lib/supabase';
 import { useApp } from '@/state/AppState';
 
@@ -16,8 +15,7 @@ type Step = 'prefs' | 'ask' | 'enabled' | 'denied';
 /** "Notification preferences", "Notification permission", "Notification enabled" and "Permission denied". */
 export default function NotificationPreferences() {
   const { profile, userId, refreshProfile } = useApp();
-  const [step, setStep] = useState<Step>('prefs');
-  const enabled = !!profile?.notifications_enabled;
+  const [step, setStep] = useState<Step>(profile?.notifications_enabled ? 'enabled' : 'prefs');
 
   const setEnabled = async (v: boolean) => {
     if (!userId) return;
@@ -44,23 +42,25 @@ export default function NotificationPreferences() {
           <>
             <BackButton to="/account" />
             <PageTitle title="Stay up to date" subtitle="Choose whether to receive message and job updates." />
-            <Toggle
-              label="Message and job alerts"
-              description="Replies, new enquiries and job status changes."
-              value={enabled}
-              onChange={(v) => (v ? setStep('ask') : setEnabled(false))}
+            <Button label="Enable notifications" onPress={() => setStep('ask')} />
+            <Button
+              variant="secondary"
+              label="Keep notifications off"
+              onPress={async () => {
+                await setEnabled(false);
+                setStep('denied');
+              }}
             />
-            <Button variant="secondary" label="View updates" onPress={() => router.navigate('/account/notifications')} />
           </>
         ) : null}
         {step === 'ask' ? (
           <>
             <BackButton label="Back" />
             <PageTitle title="Allow notifications?" subtitle="Find will ask your device for permission to send alerts." />
-            <Button label="Allow notifications" onPress={requestPermission} />
+            <Button label="Allow" onPress={requestPermission} />
             <Button
               variant="secondary"
-              label="Not now"
+              label="Decline"
               onPress={async () => {
                 await setEnabled(false);
                 setStep('denied');
@@ -70,20 +70,28 @@ export default function NotificationPreferences() {
         ) : null}
         {step === 'enabled' ? (
           <>
-            <PageTitle title="Notifications enabled" subtitle="Message and job alerts are on." />
-            <Notice title="You’re all set" body="You can turn alerts off at any time." />
-            <Button label="View updates" onPress={() => router.navigate('/account/notifications')} />
-            <Button variant="secondary" label="Turn off" onPress={async () => { await setEnabled(false); setStep('prefs'); }} />
+            <BackButton to="/account" />
+            <PageTitle title="Notifications enabled" subtitle="Message and job alerts are enabled." />
+            <Button label="Done" onPress={() => router.navigate('/account')} />
+            <Button
+              variant="secondary"
+              label="Turn off alerts"
+              onPress={async () => {
+                await setEnabled(false);
+                setStep('denied');
+              }}
+            />
           </>
         ) : null}
         {step === 'denied' ? (
           <>
+            <BackButton to="/account" />
             <PageTitle title="Notifications are off" subtitle="You will still see updates inside Find." />
             {Platform.OS !== 'web' ? (
               <Button variant="secondary" label="Open device settings" onPress={() => Linking.openSettings()} />
             ) : null}
-            <Button label="View updates" onPress={() => router.navigate('/account/notifications')} />
-            <Button variant="ghost" label="Back to settings" onPress={() => setStep('prefs')} />
+            <Button label="Review preferences" onPress={() => setStep('prefs')} />
+            <Button variant="secondary" label="Return to updates" onPress={() => router.navigate('/account/notifications')} />
           </>
         ) : null}
       </Screen>

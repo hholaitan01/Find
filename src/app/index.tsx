@@ -19,8 +19,11 @@ export default function Home() {
   const [q, setQ] = useState('');
   const providers = useProviders();
   const list = providers.data ?? [];
-  const availableNow = list.filter((p) => p.available_now && p.takes_urgent && !p.on_break).slice(0, 3);
-  const topRated = [...list].sort((a, b) => b.rating - a.rating).filter((p) => !availableNow.includes(p)).slice(0, 3);
+  const byDistance = [...list].sort((a, b) => a.distance_m - b.distance_m);
+  const availableNow = byDistance
+    .filter((p) => p.verified && p.available_now && p.takes_urgent && !p.on_break)
+    .slice(0, 3);
+  const topRated = byDistance.filter((p) => !availableNow.includes(p)).slice(0, 3);
   const featured = list.find((p) => p.slug === 'kunle-woodworks') ?? list[0];
 
   const submit = () => router.push({ pathname: '/results', params: q.trim() ? { q: q.trim() } : {} });
@@ -35,7 +38,7 @@ export default function Home() {
         onPress={() => router.push('/location')}
       />
       <Row>
-        <Chip label={userId ? 'Your account' : 'Sign in'} onPress={() => router.push(userId ? '/account' : '/auth/sign-in')} />
+        <Chip label="Your account" onPress={() => router.push('/account')} />
         <Chip label="Updates" onPress={() => router.push('/account/notifications')} />
       </Row>
 
@@ -49,7 +52,7 @@ export default function Home() {
       <View style={styles.searchPanel}>
         <Text variant="label">What are you looking for?</Text>
         <Field
-          placeholder="Search services, people..."
+          placeholder="Search services, people…"
           value={q}
           onChangeText={setQ}
           returnKeyType="search"
@@ -85,7 +88,7 @@ export default function Home() {
       </Text>
       <Button
         variant="secondary"
-        label="See everyone taking urgent jobs"
+        label="See all urgent help"
         onPress={() => router.push({ pathname: '/results', params: { filter: 'urgent' } })}
       />
 
@@ -100,13 +103,13 @@ export default function Home() {
         <ProviderCard key={p.id} provider={p} />
       ))}
 
-      <Button variant="secondary" label="Browse every service" onPress={() => router.push('/categories')} />
+      <Button variant="secondary" label="Browse every kind of service" onPress={() => router.push('/categories')} />
 
       {!myProvider ? (
         <>
           <Notice tone="info" title="Good at what you do? Get found." body="Use one account to hire and offer services." />
           <Button
-            label="Offer your services"
+            label="List my service"
             onPress={() => router.push(userId ? '/onboarding/provider-setup' : '/onboarding')}
           />
         </>

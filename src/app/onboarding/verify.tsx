@@ -21,7 +21,7 @@ export default function Verify() {
   const verify = async () => {
     if (!/^\d{6}$/.test(code)) {
       setStatus('error');
-      setMessage('Enter the 6-digit code from your text message.');
+      setMessage('Check the code we sent or resend a code.');
       return;
     }
     setBusy(true);
@@ -59,6 +59,16 @@ export default function Verify() {
     }
   };
 
+  if (status === 'resent') {
+    return (
+      <Screen hideMode>
+        <BackButton label="Back" />
+        <PageTitle title="New code sent" subtitle={`Check your messages on ${toE164(draft.phone)}.`} />
+        <Button label="Enter code" onPress={() => setStatus('idle')} />
+      </Screen>
+    );
+  }
+
   return (
     <Screen hideMode>
       <BackButton to="/onboarding/account" />
@@ -78,8 +88,7 @@ export default function Verify() {
         state={status === 'error' ? 'error' : code.length === 6 ? 'success' : 'default'}
       />
       {status === 'error' ? <Notice tone="error" title="Code not recognised" body={message} /> : null}
-      {status === 'resent' ? <Notice title="New code sent" body={`Check your messages on ${toE164(draft.phone)}.`} /> : null}
-      <Button label="Verify" loading={busy} onPress={verify} />
+      <Button label="Verify phone" loading={busy} onPress={verify} />
       <Button variant="secondary" label="Resend code" onPress={resend} />
       <Button variant="ghost" label="Change phone number" onPress={() => router.navigate('/onboarding/account')} />
     </Screen>

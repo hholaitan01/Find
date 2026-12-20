@@ -79,30 +79,29 @@ export default function Attachments() {
         {state === 'pick' ? (
           <>
             <BackButton />
-            <PageTitle title="Share job details" subtitle="Add a photo of the problem or a document such as measurements or a written scope." />
+            <PageTitle title="Share job details" subtitle="Add a photo or document." />
             {problem ? <Notice tone="error" title="File too large" body={problem} /> : null}
-            <Button variant="outline" align="start" label="Add a photo" icon={<Camera size={16} color={colors.green} />} onPress={pickPhoto} />
-            <Button variant="outline" align="start" label="Add a document" icon={<FileText size={16} color={colors.green} />} onPress={pickDocument} />
-            <Button variant="ghost" label="Back to job" onPress={() => router.back()} />
+            <Button variant="outline" align="start" label="Add photo" icon={<Camera size={16} color={colors.green} />} onPress={pickPhoto} />
+            <Button variant="outline" align="start" label="Add document" icon={<FileText size={16} color={colors.green} />} onPress={pickDocument} />
+            <Button variant="ghost" label="Cancel" onPress={() => router.back()} />
           </>
         ) : null}
 
         {state === 'review' && file ? (
           <>
-            <PageTitle title={file.kind === 'photo' ? 'Review your photo' : 'Review your document'} subtitle="Only you and the other person on this job can see it." />
+            <PageTitle title={file.kind === 'photo' ? 'Review your photo' : 'Review your document'} subtitle={`${file.kind === 'photo' ? 'Work photo' : 'Document'} • Ready to share`} />
             {file.kind === 'photo' ? <Photo image={file.uri} height={240} label={file.name} /> : null}
-            <Notice tone="info" title={file.name} body={[file.kind === 'photo' ? 'Photo' : 'Document', fileSize(file.size)].filter(Boolean).join(' • ')} />
-            <Button label="Share" loading={busy} onPress={upload} />
-            <Button variant="secondary" label="Choose another" onPress={() => setState('pick')} />
+            <Notice tone="info" title={[file.name, fileSize(file.size)].filter(Boolean).join(' • ')} />
+            <Button label={file.kind === 'photo' ? 'Send photo' : 'Send document'} loading={busy} onPress={upload} />
+            <Button variant="secondary" label={file.kind === 'photo' ? 'Remove photo' : 'Remove document'} onPress={() => setState('pick')} />
           </>
         ) : null}
 
         {state === 'sent' ? (
           <>
-            <PageTitle title="Attachment sent" subtitle="It’s now part of the job agreement." />
+            <PageTitle title="Attachment sent" subtitle="Your attachment is now part of the job conversation." />
             <Notice title="Shared successfully" body={file?.name} />
             <Button label="Back to job" onPress={() => router.back()} />
-            <Button variant="secondary" label="Share another" onPress={() => setState('pick')} />
           </>
         ) : null}
 
@@ -110,7 +109,7 @@ export default function Attachments() {
           <>
             <PageTitle title="Upload paused" subtitle="Your file is ready to retry." />
             <Notice tone="error" title="Unable to upload" body="Check your connection, then try again." />
-            <Button label="Try again" loading={busy} onPress={upload} />
+            <Button label="Retry upload" loading={busy} onPress={upload} />
             <Button variant="secondary" label="Choose another file" onPress={() => setState('pick')} />
             <Text variant="small" color="muted">
               {file?.name}

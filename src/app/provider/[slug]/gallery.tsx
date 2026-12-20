@@ -70,8 +70,8 @@ export default function Gallery() {
           All available portfolio photos shown.
         </Text>
       )}
-      <Button variant="secondary" label="Back to profile" onPress={() => router.back()} />
-      <Button label={`Message ${p.business_name}`} loading={contact.busy} onPress={() => contact.message(p.id)} />
+      <Button variant="secondary" label="Close gallery" onPress={() => router.back()} />
+      <Button label="Discuss this work" loading={contact.busy} onPress={() => contact.message(p.id)} />
     </Screen>
   );
 }

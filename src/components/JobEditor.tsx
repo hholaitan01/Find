@@ -2,13 +2,14 @@ import { router } from 'expo-router';
 import { CalendarClock, MapPin } from 'lucide-react-native';
 import { useState } from 'react';
 
-import { naira, parseNaira } from '@/lib/format';
+import { parseNaira } from '@/lib/format';
 import { jobErrorMessage, locationOptions, timeOptions, updateJob, useInvalidateJob } from '@/lib/jobs';
 import { supabase } from '@/lib/supabase';
 import type { Job, Provider } from '@/lib/types';
 import { useApp } from '@/state/AppState';
 import { colors } from '@/theme/tokens';
 import { Button } from './Button';
+import { Text } from './Text';
 import { Field } from './Field';
 import { JobSummary } from './JobSummary';
 import { OptionList } from './OptionList';
@@ -112,20 +113,21 @@ export function JobEditor({ provider, job }: { provider: Provider; job?: Job | n
   if (step === 'review') {
     return (
       <Screen>
+        <BackButton onPressOverride={() => setStep('form')} />
         <PageTitle title="Review your request" subtitle="Your provider still needs to accept." />
         <JobSummary job={values} who={provider.business_name} showStatus={false} />
         <Notice
           tone="info"
           title="Agree before work starts"
-          body="The proposed price covers the written scope. Discuss changes in chat before any extra work."
+          body="The proposed price covers the written scope. Discuss changes before approving extra work."
         />
         {!provider.owner_id ? (
           <Notice tone="warning" title="Sample listing" body="This sample provider accepts requests automatically." />
         ) : null}
         {error ? <Notice tone="error" title="Request not sent" body={error} /> : null}
-        <Button label="Send request" loading={busy === 'send'} onPress={() => run('send')} />
-        <Button variant="secondary" label="Edit details" onPress={() => setStep('form')} />
-        <Button variant="ghost" label="Save as draft" loading={busy === 'save'} onPress={() => run('save')} />
+        <Button label="Send job request" loading={busy === 'send'} onPress={() => run('send')} />
+        <Button variant="secondary" label="Edit request" onPress={() => setStep('form')} />
+        <Button variant="ghost" label="Cancel" onPress={() => router.back()} />
       </Screen>
     );
   }
@@ -136,11 +138,11 @@ export function JobEditor({ provider, job }: { provider: Provider; job?: Job | n
       <PageTitle title="Agree the job details" subtitle="Review the scope, price, time and location together." />
       <Notice tone="info" title={provider.business_name} body={provider.categories?.name ?? undefined} />
       {missing ? (
-        <Notice tone="error" title="Work description needed" body="Describe the job in a sentence or two so the provider can price it." />
+        <Notice tone="error" title="Work description needed" body="Describe the work, then review your request." />
       ) : null}
       <Field
         label="Work needed"
-        placeholder="e.g. Repair one wardrobe door and check the hinges."
+        placeholder="Describe the work needed"
         multiline
         value={description}
         onChangeText={(t) => {
@@ -152,30 +154,29 @@ export function JobEditor({ provider, job }: { provider: Provider; job?: Job | n
       />
       <Field
         label="Proposed price"
-        placeholder={`e.g. ${naira(provider.starting_price)}`}
+        placeholder="Enter an amount"
         keyboardType="number-pad"
         value={price}
         onChangeText={setPrice}
-        hint={`Starting price: ${naira(provider.starting_price)}`}
       />
+      <Text variant="label">Preferred date and time</Text>
       <Button
         variant="outline"
         align="start"
-        label={when || 'Preferred date and time'}
-        detail={when ? 'Change' : undefined}
+        label={when || 'Choose a time'}
         icon={<CalendarClock size={16} color={colors.green} />}
         onPress={() => setStep('time')}
       />
+      <Text variant="label">Job location</Text>
       <Button
         variant="outline"
         align="start"
-        label={where || 'Job location'}
-        detail={where ? 'Change' : undefined}
+        label={where || 'Where is the job?'}
         icon={<MapPin size={16} color={colors.green} />}
         onPress={() => setStep('place')}
       />
       <Button label="Review request" onPress={toReview} />
-      <Button variant="secondary" label="Save as draft" loading={busy === 'save'} onPress={() => run('save')} />
+      <Button variant="ghost" label="Cancel" onPress={() => router.back()} />
     </Screen>
   );
 }

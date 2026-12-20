@@ -1,13 +1,11 @@
 import { router } from 'expo-router';
-import { ImagePlus } from 'lucide-react-native';
 import { useState } from 'react';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { BackButton, Notice, PageTitle, Photo } from '@/components/blocks';
-import { addWorkPhoto, pickImage } from '@/lib/provider';
+import { addWorkPhoto, pickImage, removeWorkPhoto } from '@/lib/provider';
 import { useApp } from '@/state/AppState';
-import { colors } from '@/theme/tokens';
 
 /** "Provider photos / …" and "Provider photos Added / …". */
 export default function ProviderPhotos() {
@@ -32,6 +30,22 @@ export default function ProviderPhotos() {
     }
   };
 
+  const remove = async () => {
+    const last = photos[photos.length - 1];
+    if (!last) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await removeWorkPhoto(last);
+      await refreshProfile();
+    } catch {
+      setError('Check your connection, then try again.');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const finish = () => router.replace('/business');
+
   return (
     <Screen hideMode>
       <BackButton to="/onboarding/provider-setup" />
@@ -47,18 +61,17 @@ export default function ProviderPhotos() {
         <Photo key={p.id} image={p.image} height={210} label={p.title} />
       ))}
       {error ? <Notice tone="error" title="Unable to upload" body={error} /> : null}
-      <Button
-        variant={photos.length ? 'secondary' : 'primary'}
-        label={photos.length ? 'Add another photo' : 'Add a work photo'}
-        icon={<ImagePlus size={16} color={photos.length ? colors.greenDark : colors.white} />}
-        loading={busy}
-        onPress={add}
-      />
-      <Button
-        variant={photos.length ? 'primary' : 'secondary'}
-        label={photos.length ? 'Continue' : 'Skip for now'}
-        onPress={() => router.push('/onboarding/complete')}
-      />
+      {photos.length ? (
+        <>
+          <Button variant="secondary" label="Remove photo" loading={busy} onPress={remove} />
+          <Button label="Finish setup" onPress={finish} />
+        </>
+      ) : (
+        <>
+          <Button label="+ Add work photo" loading={busy} onPress={add} />
+          <Button variant="secondary" label="Skip for now" onPress={finish} />
+        </>
+      )}
     </Screen>
   );
 }

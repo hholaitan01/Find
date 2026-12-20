@@ -11,7 +11,7 @@ import { useProvider } from '@/lib/api';
 import { supabase } from '@/lib/supabase';
 import { useApp } from '@/state/AppState';
 
-const REASONS = ['Misleading profile', 'Inappropriate messages', 'Asked for payment outside Find', 'Safety concern'];
+const REASONS = ['Misleading profile', 'Unwanted messages', 'Unsafe conduct', 'Other concern'];
 
 /** "Report provider", "Report review" and "Report sent". */
 export default function Report() {
@@ -35,12 +35,12 @@ export default function Report() {
   };
 
   return (
-    <SignInGate title="Sign in to report" subtitle="Reports are linked to your account so we can follow up.">
+    <SignInGate>
       <Screen>
         {step === 'reason' ? (
           <>
             <BackButton />
-            <PageTitle title="Report a concern" subtitle="Choose a reason. Our team reviews every report." />
+            <PageTitle title="Report a concern" subtitle="Choose a reason." />
             <OptionList
               selected={reason}
               onSelect={(r) => {
@@ -55,26 +55,27 @@ export default function Report() {
         {step === 'review' ? (
           <>
             <BackButton label="Back" />
-            <PageTitle title="Review your report" subtitle={`Reason: ${reason}`} />
+            <PageTitle title="Review your report" subtitle={reason ?? ''} />
             <Notice tone="info" title={p?.business_name ?? ''} />
             <Field
               label="Details"
-              placeholder="What happened? (optional)"
+              placeholder="Profile information does not match the service offered."
               multiline
               value={details}
               onChangeText={setDetails}
               maxLength={1000}
             />
             {error ? <Notice tone="error" title="Not sent" body={error} /> : null}
-            <Button label="Send report" loading={busy} onPress={send} />
-            <Button variant="secondary" label="Change reason" onPress={() => setStep('reason')} />
+            <Button label="Submit report" loading={busy} onPress={send} />
+            <Button variant="ghost" label="Cancel" onPress={() => setStep('reason')} />
           </>
         ) : null}
         {step === 'sent' ? (
           <>
-            <PageTitle title="Report received" subtitle="We’ll review it and may contact you for more detail." />
-            <Notice title="Thank you for reporting" body="The provider isn’t told who reported them." />
-            <Button label="Back to results" onPress={() => router.navigate('/results')} />
+            <BackButton label="Back" />
+            <PageTitle title="Report received" subtitle="Your report is recorded." />
+            <Notice title="Thank you for reporting" />
+            <Button label="Return to services" onPress={() => router.navigate('/results')} />
             <Button
               variant="secondary"
               label="Block this provider"

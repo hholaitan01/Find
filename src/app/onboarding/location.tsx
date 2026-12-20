@@ -8,16 +8,16 @@ import { useApp } from '@/state/AppState';
 
 /** "Onboard location / …" — Step 4 of 5. */
 export default function OnboardLocation() {
-  const { location, setLocation, draft } = useApp();
+  const { location, setLocation } = useApp();
   return (
     <Screen hideMode>
       <BackButton to="/onboarding/verify" />
       <PageTitle
-        title={draft.role === 'provider' ? 'Where do you work?' : 'Where do you need services?'}
+        title="Where do you need services?"
         subtitle="Step 4 of 5 • Choose your neighbourhood"
       />
       <OptionList
-        options={LAGOS_AREAS.map((a) => ({ label: a, value: a }))}
+        options={LAGOS_AREAS.slice(0, 4).map((a) => ({ label: a, value: a }))}
         selected={location}
         onSelect={async (area) => {
           await setLocation(area);

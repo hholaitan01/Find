@@ -52,14 +52,13 @@ export default function Call() {
     return (
       <Screen>
         <BackButton label="Back" />
-        <PageTitle title={sample ? 'Calling…' : 'Call started'} subtitle={`${p.business_name}${sample ? ' • Sample listing' : ''}`} />
+        <PageTitle title="Calling…" subtitle={`${p.business_name}${sample ? ' • Simulated call' : ''}`} />
         <Notice
           tone="info"
-          title={sample ? 'Sample call' : 'Your phone app is open'}
-          body={sample ? 'This sample listing has no real phone number, so no call is placed.' : 'Agree the scope, price and timing before work starts.'}
+          title={sample ? 'Sample call in progress' : 'Your phone app is open'}
+          body={sample ? 'This sample listing does not dial a phone number.' : 'Agree the scope, price and timing before work starts.'}
         />
-        <Button label="Message instead" loading={contact.busy} onPress={() => contact.message(p.id)} />
-        <Button variant="secondary" label="Back to profile" onPress={() => router.back()} />
+        <Button variant="urgent" label="End call" onPress={() => setCalling(false)} />
       </Screen>
     );
   }
@@ -71,15 +70,15 @@ export default function Call() {
       <Notice
         tone="info"
         title={number}
-        body={sample ? 'Sample number. No telephone call is placed.' : `Usually replies in ~${p.reply_minutes} min.`}
+        body={sample ? 'Sample number. No telephone call is placed.' : undefined}
       />
       <Text variant="body" color="muted">
         Agree the scope, price and timing before work starts.
       </Text>
       {error ? <Notice tone="error" title="Unable to call" body={error} /> : null}
-      <Button label="Call now" icon={<Phone size={16} color={colors.white} />} onPress={dial} />
-      <Button variant="secondary" label="Send a message" loading={contact.busy} onPress={() => contact.message(p.id)} />
-      <Button variant="ghost" label="Back to profile" onPress={() => router.back()} />
+      <Button label={sample ? 'Start sample call' : 'Start call'} icon={<Phone size={16} color={colors.white} />} onPress={dial} />
+      <Button variant="secondary" label="Message instead" loading={contact.busy} onPress={() => contact.message(p.id)} />
+      <Button variant="ghost" label="Close" onPress={() => router.back()} />
     </Screen>
   );
 }

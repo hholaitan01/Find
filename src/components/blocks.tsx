@@ -1,5 +1,4 @@
 import { router, type Href } from 'expo-router';
-import { ArrowLeft } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native';
 
@@ -58,16 +57,18 @@ export function Photo({
 }
 
 /** "← Back" — 90 × 44 secondary control at the top of every inner screen. */
-export function BackButton({ to, label = 'Back' }: { to?: Href; label?: string }) {
+export function BackButton({ to, label, onPressOverride }: { to?: Href; label?: string; onPressOverride?: () => void }) {
+  const text = label ?? (to === '/' ? 'Home' : 'Back');
   return (
     <Button
       size="sm"
       variant="secondary"
-      label={label}
-      icon={<ArrowLeft size={16} color={colors.greenDark} />}
+      label={`‹ ${text}`}
+      accessibilityLabel={text}
       style={styles.back}
       onPress={() => {
-        if (to) router.navigate(to);
+        if (onPressOverride) onPressOverride();
+        else if (to) router.navigate(to);
         else if (router.canGoBack()) router.back();
         else router.navigate('/');
       }}

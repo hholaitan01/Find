@@ -1,3 +1,4 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 
 import { Button } from '@/components/Button';
@@ -33,8 +34,7 @@ export default function Recovery() {
         <BackButton to="/auth/sign-in" />
         <PageTitle title="Check your inbox" subtitle={`We sent a recovery link to ${email}.`} />
         <Notice title="Recovery link sent" body="Open the link on this device to restore access. It expires in one hour." />
-        <Button variant="secondary" label="Use a different email" onPress={() => setSent(false)} />
-        <Button variant="ghost" label="Resend link" loading={busy} onPress={send} />
+        <Button variant="secondary" label="Use another email" onPress={() => setSent(false)} />
       </Screen>
     );
   }
@@ -58,6 +58,7 @@ export default function Recovery() {
       />
       {error ? <Notice tone="error" title="Unable to send link" body={error} /> : null}
       <Button label="Send recovery link" disabled={!valid} loading={busy} onPress={send} />
+      <Button variant="secondary" label="Back to sign in" onPress={() => router.navigate('/auth/sign-in')} />
     </Screen>
   );
 }

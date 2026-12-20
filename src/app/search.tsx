@@ -1,18 +1,16 @@
 import { router } from 'expo-router';
 import { MapPin } from 'lucide-react-native';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Field } from '@/components/Field';
 import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
-import { BackButton, Notice, PageTitle, SectionTitle } from '@/components/blocks';
+import { BackButton, PageTitle, SectionTitle } from '@/components/blocks';
 import { useCategories } from '@/lib/api';
 import { POPULAR_SEARCHES } from '@/lib/search';
 import { useApp } from '@/state/AppState';
-import { colors, space } from '@/theme/tokens';
+import { colors } from '@/theme/tokens';
 
 /** "Search", "Search typed" and "Search no match". */
 export default function Search() {
@@ -47,7 +45,7 @@ export default function Search() {
       />
       <Field
         label="Service or keyword"
-        placeholder="e.g. generator not starting"
+        placeholder="Try generator repair, design…"
         value={q}
         onChangeText={setQ}
         autoFocus
@@ -61,9 +59,11 @@ export default function Search() {
         onPress={() => router.push('/location')}
       />
 
+      <Button label="Find services" onPress={typed ? submit : () => router.push('/results')} />
+      {typed ? <Button variant="secondary" label="Clear search" onPress={() => setQ('')} /> : null}
+
       {!typed ? (
         <>
-          <Button label="Search" onPress={() => router.push('/results')} />
           <SectionTitle>Popular searches</SectionTitle>
           {POPULAR_SEARCHES.map((s) => (
             <Button
@@ -75,35 +75,7 @@ export default function Search() {
               onPress={() => router.push({ pathname: '/category/[slug]', params: { slug: s.slug } })}
             />
           ))}
-          <Button variant="ghost" label="Browse all services" onPress={() => router.push('/categories')} />
-        </>
-      ) : null}
-
-      {typed && matches.length ? (
-        <View style={{ gap: space[12] }}>
-          <Text variant="label" color="muted">
-            Matching services
-          </Text>
-          {matches.slice(0, 5).map((c) => (
-            <Button
-              key={c.slug}
-              variant="outline"
-              align="start"
-              label={c.name}
-              detail={c.group_name}
-              icon={<CategoryIcon name={c.icon} size={16} />}
-              onPress={() => router.push({ pathname: '/category/[slug]', params: { slug: c.slug } })}
-            />
-          ))}
-          <Button label={`Search for “${q.trim()}”`} onPress={submit} />
-        </View>
-      ) : null}
-
-      {typed && !matches.length ? (
-        <>
-          <Notice tone="info" title="No service with that name" body="Search anyway to check providers’ descriptions." />
-          <Button label={`Search for “${q.trim()}”`} onPress={submit} />
-          <Button variant="secondary" label="Clear search" onPress={() => setQ('')} />
+          <Button variant="ghost" label="Browse categories" onPress={() => router.push('/categories')} />
         </>
       ) : null}
     </Screen>

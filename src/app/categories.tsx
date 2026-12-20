@@ -19,7 +19,7 @@ export default function Categories() {
 
   return (
     <Screen tab="search">
-      <BackButton />
+      <BackButton label="Home" />
       <PageTitle title="Every kind of service" subtitle="Choose a service to explore." />
       {categories.isLoading ? <Loading /> : null}
       {categories.isError ? <ErrorState onRetry={() => categories.refetch()} /> : null}

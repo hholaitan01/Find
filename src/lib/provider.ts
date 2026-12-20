@@ -30,7 +30,7 @@ export async function saveMyProvider(userId: string, d: ProviderDetails, extra: 
     category_slug: d.service,
     about: description,
     tagline,
-    years_experience: Number(d.experience.replace(/\D/g, '')) || 0,
+    years_experience: Number(d.experience.match(/\d+/)?.[0] ?? 0),
     ...extra,
   };
   const { data: existing } = await supabase.from('providers').select('id').eq('owner_id', userId).maybeSingle();

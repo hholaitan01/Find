@@ -39,19 +39,24 @@ export default function Blocked() {
     <SignInGate>
       <Screen>
         <BackButton to="/account/privacy" />
-        <PageTitle title="Blocked providers" subtitle="Blocked providers can’t message you and won’t appear in your results." />
-        {unblocked ? <Notice title="Provider unblocked" body={`Messages and profile access for ${unblocked} are restored.`} /> : null}
+        <PageTitle title="Blocked providers" subtitle="Manage your blocked providers." />
+        {unblocked ? <Notice title="Provider unblocked" body="Messages and profile access are restored." /> : null}
         {list.isLoading ? <Loading /> : null}
-        {list.data?.length === 0 ? <Notice tone="info" title="No blocked providers" body="You haven’t blocked anyone." /> : null}
+        {list.data?.length === 0 ? <Notice tone="info" title="No blocked providers" /> : null}
         {list.data?.map((b) => (
           <Card key={b.provider_id}>
             <Text variant="label">{b.providers?.business_name}</Text>
             <View style={{ gap: space[8] }}>
-              <Button size="sm" variant="secondary" label="Unblock" onPress={() => unblock(b.provider_id, b.providers?.business_name ?? 'this provider')} />
+              <Button size="sm" variant="secondary" label="Unblock provider" onPress={() => unblock(b.provider_id, b.providers?.business_name ?? 'this provider')} />
             </View>
           </Card>
         ))}
-        {unblocked ? <Button label="Browse providers" onPress={() => router.push('/results')} /> : null}
+        {unblocked ? (
+          <>
+            <Button label="Browse services" onPress={() => router.push('/categories')} />
+            <Button variant="secondary" label="Return to account" onPress={() => router.navigate('/account')} />
+          </>
+        ) : null}
       </Screen>
     </SignInGate>
   );

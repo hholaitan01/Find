@@ -21,8 +21,8 @@ export default function Sort() {
         selected={params.sort ?? 'recommended'}
         onSelect={choose}
         options={[
-          { label: 'Recommended', value: 'recommended', detail: 'Available first' },
-          { label: 'Nearest first', value: 'nearest' },
+          { label: 'Best match', value: 'recommended' },
+          { label: 'Nearest', value: 'nearest' },
           { label: 'Highest rated', value: 'rating' },
         ]}
       />

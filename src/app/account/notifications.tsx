@@ -33,7 +33,7 @@ export default function Notifications() {
   };
 
   return (
-    <SignInGate title="Updates for you" subtitle="Sign in to see new messages, job requests and profile updates.">
+    <SignInGate>
       <Screen refreshing={list.isRefetching} onRefresh={() => list.refetch()}>
         <BackButton />
         {list.isLoading ? <Loading /> : null}
@@ -41,7 +41,7 @@ export default function Notifications() {
         {list.isSuccess && items.length === 0 ? (
           <>
             <PageTitle title="You’re all caught up" subtitle="New replies and job updates will appear here." />
-            <Button label="Browse services" onPress={() => router.navigate('/')} />
+            <Button label="Explore services" onPress={() => router.navigate('/categories')} />
           </>
         ) : null}
         {items.length ? (
@@ -69,7 +69,7 @@ export default function Notifications() {
           </>
         ) : null}
         <View style={{ height: space[4] }} />
-        <Button variant="ghost" label="Notification settings" onPress={() => router.push('/account/notification-preferences')} />
+        <Button variant="ghost" label="Notification preferences" onPress={() => router.push('/account/notification-preferences')} />
       </Screen>
     </SignInGate>
   );

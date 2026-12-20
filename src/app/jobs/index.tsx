@@ -9,7 +9,7 @@ import { SignInGate } from '@/components/SignInGate';
 import { Text } from '@/components/Text';
 import { BackButton, ErrorState, Loading, Notice, PageTitle, Row } from '@/components/blocks';
 import { useJobs } from '@/lib/api';
-import { naira, timeAgo } from '@/lib/format';
+import type { Job } from '@/lib/types';
 import { STATUS_LABEL } from '@/lib/jobs';
 import { useApp } from '@/state/AppState';
 import { colors, radius, space } from '@/theme/tokens';
@@ -20,9 +20,15 @@ export default function Jobs() {
   const [side, setSide] = useState<'seeker' | 'provider'>(myProvider && mode === 'working' ? 'provider' : 'seeker');
   const jobs = useJobs(side);
   const list = jobs.data ?? [];
+  const current = list.find((j) => ['draft', 'pending', 'accepted'].includes(j.status));
+  const open = (j: Job) =>
+    router.push({
+      pathname: side === 'provider' ? '/jobs/[id]/provider' : j.status === 'draft' ? '/jobs/[id]/edit' : '/jobs/[id]',
+      params: { id: j.id },
+    });
 
   return (
-    <SignInGate title="Your jobs" subtitle="Sign in to see your requests and agreements.">
+    <SignInGate>
       <Screen refreshing={jobs.isRefetching} onRefresh={() => jobs.refetch()}>
         <BackButton to="/account" />
         <PageTitle title="Your jobs" subtitle="Requests, agreements and completed work." />
@@ -39,35 +45,29 @@ export default function Jobs() {
             <Notice
               tone="info"
               title="No jobs yet"
-              body={side === 'seeker' ? 'Agree a job with a provider to keep scope, price and time in one place.' : 'Job requests from customers will appear here.'}
+              body={side === 'seeker' ? 'Requests, agreements and completed work will appear here.' : 'Job requests from customers will appear here.'}
             />
-            {side === 'seeker' ? <Button label="Find a provider" onPress={() => router.push('/results')} /> : null}
           </>
         ) : null}
         {list.map((j) => (
           <Pressable
             key={j.id}
             accessibilityRole="button"
-            onPress={() =>
-              router.push({
-                pathname: side === 'provider' ? '/jobs/[id]/provider' : j.status === 'draft' ? '/jobs/[id]/edit' : '/jobs/[id]',
-                params: { id: j.id },
-              })
-            }
+            onPress={() => open(j)}
             style={({ pressed }) => [styles.item, pressed && { opacity: 0.85 }]}>
-            <Text variant="caption" color={j.status === 'declined' || j.status === 'cancelled' ? 'urgentText' : 'green'}>
-              {STATUS_LABEL[j.status].toUpperCase()}
-            </Text>
             <Text variant="label">{side === 'seeker' ? j.providers?.business_name : j.profiles?.full_name || 'Customer'}</Text>
-            <Text variant="small" color="muted" numberOfLines={2}>
-              {j.description || 'No description yet'}
-            </Text>
-            <Text variant="caption" color="muted">
-              {[j.price ? naira(j.price) : null, j.scheduled_for, `Updated ${timeAgo(j.updated_at)}`].filter(Boolean).join(' • ')}
+            <Text variant="small" color={j.status === 'declined' || j.status === 'cancelled' ? 'urgentText' : 'green'}>
+              {STATUS_LABEL[j.status]}
             </Text>
           </Pressable>
         ))}
-        {side === 'seeker' && list.length ? <Button variant="secondary" label="Find another provider" onPress={() => router.push('/results')} /> : null}
+        {current ? <Button label="Open current request" onPress={() => open(current)} /> : null}
+        {side === 'seeker' ? (
+          <>
+            <Button variant="secondary" label="Create a job request" onPress={() => router.push('/results')} />
+            <Button variant="secondary" label="Browse services" onPress={() => router.push('/categories')} />
+          </>
+        ) : null}
       </Screen>
     </SignInGate>
   );

@@ -14,20 +14,19 @@ export default function Verification() {
     <Screen>
       <BackButton />
       <PageTitle title="About verification" subtitle="Verification does not guarantee job quality." />
-      <Notice
-        tone={p?.verified ? 'success' : 'info'}
-        title={p?.verified ? 'Verified badge' : 'Not verified yet'}
-        body={
-          p?.verified
-            ? 'Find has reviewed this provider’s identity and phone number.'
-            : 'This provider hasn’t completed identity checks. Take extra care before paying.'
-        }
-      />
+      <Notice tone="success" title="Verified badge" body="Indicates a reviewed identity." />
       <Text variant="body" color="muted">
-        Compare reviews, past work and service details. Agree scope, price and timing in writing before work starts, and avoid
-        paying in full upfront.
+        Compare reviews, past work and service details.
       </Text>
-      <Button variant="secondary" label="Back" onPress={() => router.back()} />
+      <Text variant="body" color="muted">
+        Agree scope, price and timing before work starts.
+      </Text>
+      <Button variant="secondary" label="Back to provider controls" onPress={() => router.back()} />
+      {p ? (
+        <Text variant="label" color={p.verified ? 'greenDark' : 'muted'}>
+          {p.verified ? 'Verified provider' : 'Local service provider'}
+        </Text>
+      ) : null}
     </Screen>
   );
 }

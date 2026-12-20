@@ -7,6 +7,7 @@ import { OptionList } from '@/components/OptionList';
 import { Screen } from '@/components/Screen';
 import { SignInGate } from '@/components/SignInGate';
 import { BackButton, Notice, PageTitle, SectionTitle } from '@/components/blocks';
+import { Text } from '@/components/Text';
 import { useCategories } from '@/lib/api';
 import { useUpdateMyProvider } from '@/lib/business';
 import type { Provider } from '@/lib/types';
@@ -36,8 +37,9 @@ function Editor({ provider }: { provider: Provider }) {
   const [name, setName] = useState(provider.business_name);
   const [service, setService] = useState(provider.category_slug);
   const [about, setAbout] = useState(provider.about);
-  const [experience, setExperience] = useState(String(provider.years_experience || ''));
-  const [languages, setLanguages] = useState(provider.languages);
+  const [experience, setExperience] = useState(
+    [provider.years_experience ? `${provider.years_experience} years` : '', provider.languages].filter(Boolean).join(' • '),
+  );
   const [step, setStep] = useState<'form' | 'service' | 'saved'>('form');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,8 +59,9 @@ function Editor({ provider }: { provider: Provider }) {
         category_slug: service,
         about: description,
         tagline: (description.split(/(?<=[.!?])\s/)[0] ?? description).slice(0, 120),
-        years_experience: Number(experience.replace(/\D/g, '')) || 0,
-        languages: languages.trim(),
+        years_experience: Number(experience.match(/\d+/)?.[0] ?? 0),
+        languages: (experience.includes('•') ? experience.split('•').slice(1).join('•') : experience.replace(/^\s*\d+\s*(years?)?/i, ''))
+          .trim(),
       });
       setStep('saved');
     } catch {
@@ -68,12 +71,22 @@ function Editor({ provider }: { provider: Provider }) {
     }
   };
 
+  if (busy) {
+    return (
+      <Screen tab="business">
+        <BackButton to="/business" />
+        <PageTitle title="Saving your profile" subtitle="Please wait…" />
+      </Screen>
+    );
+  }
+
   if (step === 'saved') {
     return (
       <Screen tab="business">
+        <BackButton to="/business" />
         <PageTitle title="Profile updated" subtitle="Your latest details are saved." />
         <Notice title="Changes saved" body="Your public profile shows your latest service description." />
-        <Button label="View my public profile" onPress={() => router.replace({ pathname: '/provider/[slug]', params: { slug: provider.slug } })} />
+        <Button label="View public profile" onPress={() => router.replace('/business/profile')} />
         <Button variant="secondary" label="Back to dashboard" onPress={() => router.navigate('/business')} />
       </Screen>
     );
@@ -105,7 +118,7 @@ function Editor({ provider }: { provider: Provider }) {
   return (
     <Screen tab="business">
       <BackButton to="/business" />
-      <PageTitle title="Edit your profile" subtitle={`Details customers see for ${provider.business_name}`} />
+      <PageTitle title="Edit your profile" subtitle={`Details for ${provider.business_name}`} />
       <Field
         label="Business name"
         value={name}
@@ -114,11 +127,11 @@ function Editor({ provider }: { provider: Provider }) {
         hint={nameError ? 'Enter your business or trading name.' : undefined}
         maxLength={60}
       />
+      <Text variant="label">Service</Text>
       <Button
         variant="outline"
         align="start"
         label={categories.find((c) => c.slug === service)?.name ?? 'Choose a service'}
-        detail="Service • Change"
         onPress={() => setStep('service')}
       />
       <Field
@@ -126,16 +139,15 @@ function Editor({ provider }: { provider: Provider }) {
         multiline
         value={about}
         onChangeText={setAbout}
-        placeholder="What you do, where you work and what customers can expect."
+        placeholder="Describe your services"
         state={aboutError ? 'error' : 'default'}
         hint={aboutError ? 'Write at least 30 characters so customers understand your service.' : `${about.trim().length}/600`}
         maxLength={600}
       />
-      <Field label="Experience (years)" keyboardType="number-pad" value={experience} onChangeText={setExperience} maxLength={2} />
-      <Field label="Languages" placeholder="e.g. English, Yoruba" value={languages} onChangeText={setLanguages} maxLength={80} />
+      <Field label="Experience" placeholder="Years of experience" value={experience} onChangeText={setExperience} maxLength={100} />
       {error ? <Notice tone="error" title="Changes not saved" body={error} /> : null}
-      <Button label={busy ? 'Saving your profile' : 'Save changes'} loading={busy} onPress={save} />
-      <Button variant="secondary" label="Work photos" onPress={() => router.push('/business/photos')} />
+      <Button label="Save changes" onPress={save} />
+      <Button variant="secondary" label="Manage photos" onPress={() => router.push('/business/photos')} />
       <Button variant="ghost" label="Cancel" onPress={() => router.navigate('/business')} />
     </Screen>
   );

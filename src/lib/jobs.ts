@@ -84,3 +84,9 @@ export function fileSize(bytes: number | null | undefined) {
   if (!bytes) return '';
   return bytes > 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
 }
+
+/** A short title for a job: its first sentence. */
+export function jobTitle(description: string) {
+  const first = description.trim().split(/(?<=[.!?])\s/)[0] ?? '';
+  return first.replace(/[.!?]$/, '');
+}

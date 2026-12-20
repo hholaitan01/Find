@@ -24,11 +24,9 @@ export function ProviderCard({ provider }: { provider: Provider }) {
           {'   '}★ {Number(provider.rating).toFixed(1)} ({provider.review_count})
         </Text>
         <Text variant="heading">{provider.business_name}</Text>
-        {provider.verified ? (
-          <Text variant="small" color="greenDark">
-            Verified provider
-          </Text>
-        ) : null}
+        <Text variant="small" color={provider.verified ? 'greenDark' : 'muted'}>
+          {provider.verified ? 'Verified provider' : 'Local service provider'}
+        </Text>
         <Text variant="small" color="muted" numberOfLines={2}>
           {provider.tagline}
         </Text>

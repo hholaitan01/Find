@@ -44,8 +44,8 @@ Everything else (browsing, search, provider profiles) works signed out.
 | Getting started | `onboarding/*`, `auth/*` — roles, account, SMS verification, location, provider setup, photos, recovery |
 | Finding & hiring | `/`, `search`, `results`, `filters`, `sort`, `location`, `categories`, `category/[slug]`, `provider/[slug]` (+ `gallery`, `call`, `trust`, `verification`, `report`, `block`) |
 | Messages & jobs | `inbox`, `chat/[id]`, `jobs`, `jobs/new`, `jobs/[id]` (+ `provider`, `edit`, `reschedule`, `attachments`, `review`) |
-| Managing work | `business` (dashboard), `business/edit`, `business/photos`, `business/settings`, `business/requests`, `business/complete`, `business/reviews/[id]` |
-| Account | `account/*` — details, role, updates, notification settings, privacy, blocked providers, sign out |
+| Managing work | `business` (dashboard), `business/profile`, `business/edit`, `business/photos`, `business/settings`, `business/requests`, `business/complete`, `business/reviews/[id]` |
+| Account | `account/*` — role, updates, notification settings, privacy, blocked providers, sign out |
 
 Code layout: `src/app` routes, `src/components` shared UI (design-system components match the Figma *Foundations* page), `src/lib` data access and helpers, `src/state/AppState.tsx` session/profile/mode, `src/theme/tokens.ts` design tokens.
 

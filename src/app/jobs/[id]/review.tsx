@@ -104,7 +104,7 @@ export default function ReviewJob() {
             </View>
             <Field
               label="Your review"
-              placeholder="e.g. Arrived on time, explained the work and left the area tidy."
+              placeholder="Write your review"
               multiline
               value={body}
               onChangeText={setBody}
@@ -120,35 +120,31 @@ export default function ReviewJob() {
                 setStep('ready');
               }}
             />
+            <Button variant="ghost" label="Cancel" onPress={() => router.back()} />
           </>
         ) : null}
         {step === 'ready' ? (
           <>
-            <PageTitle title="Review before publishing" subtitle="Reviews are public and show your first name." />
+            <BackButton onPressOverride={() => setStep('form')} />
+            <PageTitle title="Review before publishing" subtitle="Review for your completed job." />
             <Card>
               <Text variant="label">{stars}</Text>
               <Text variant="body">{body.trim()}</Text>
             </Card>
             {error ? <Notice tone="error" title="Not published" body={error} /> : null}
             <Button label="Publish review" loading={busy} onPress={publish} />
-            <Button variant="secondary" label="Edit review" onPress={() => setStep('form')} />
+            <Button variant="secondary" label="Edit rating" onPress={() => setStep('form')} />
           </>
         ) : null}
         {step === 'published' ? (
           <>
-            <PageTitle title="Review published" subtitle="It now appears on the provider’s profile." />
+            <BackButton to="/jobs" />
+            <PageTitle title="Review published" subtitle="Your review is visible in the completed job." />
             <Card>
               <Text variant="label">{stars}</Text>
               <Text variant="body">{body.trim()}</Text>
             </Card>
-            <Button label="Back to your jobs" onPress={() => router.navigate('/jobs')} />
-            {j.providers?.slug ? (
-              <Button
-                variant="secondary"
-                label="View profile"
-                onPress={() => router.push({ pathname: '/provider/[slug]', params: { slug: j.providers!.slug } })}
-              />
-            ) : null}
+            <Button label="Back to jobs" onPress={() => router.navigate('/jobs')} />
           </>
         ) : null}
       </Screen>

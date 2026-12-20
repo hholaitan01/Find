@@ -18,11 +18,11 @@ export default function Trust() {
     <Screen>
       <BackButton />
       <PageTitle title="Provider details" subtitle="Verification, reporting and contact controls." />
-      <Notice tone="info" title={p?.business_name ?? '…'} body={p?.verified ? 'Verified provider' : 'Not yet verified'} />
-      <Button variant="outline" align="start" label="About verification" icon={<BadgeCheck size={16} color={colors.green} />} onPress={() => to('verification')} />
-      <Button variant="outline" align="start" label="Report a concern" icon={<Flag size={16} color={colors.green} />} onPress={() => to('report')} />
-      <Button variant="outline" align="start" label="Block this provider" icon={<Ban size={16} color={colors.green} />} onPress={() => to('block')} />
-      <Button variant="ghost" label="Back to profile" onPress={() => router.back()} />
+      <Notice tone="info" title={p?.business_name ?? '…'} />
+      <Button variant="outline" align="start" label="Verification details" icon={<BadgeCheck size={16} color={colors.green} />} onPress={() => to('verification')} />
+      <Button variant="outline" align="start" label="Report provider" icon={<Flag size={16} color={colors.green} />} onPress={() => to('report')} />
+      <Button variant="outline" align="start" label="Block provider" icon={<Ban size={16} color={colors.green} />} onPress={() => to('block')} />
+      <Button variant="ghost" label="Return to services" onPress={() => router.navigate('/results')} />
     </Screen>
   );
 }
