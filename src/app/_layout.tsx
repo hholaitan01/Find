@@ -8,6 +8,7 @@ import { useEffect, useState } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { LaunchScreen } from '@/components/LaunchScreen';
+import { usePushNotifications } from '@/lib/push';
 import { AppStateProvider, useApp } from '@/state/AppState';
 import { colors } from '@/theme/tokens';
 
@@ -18,7 +19,8 @@ const queryClient = new QueryClient({
 });
 
 function Shell() {
-  const { ready } = useApp();
+  const { ready, userId, profile } = useApp();
+  usePushNotifications(userId, !!profile?.notifications_enabled);
   const [minElapsed, setMinElapsed] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => setMinElapsed(true), 1200);

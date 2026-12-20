@@ -11,6 +11,8 @@ export type Profile = {
   notifications_enabled: boolean;
   lat?: number | null;
   lng?: number | null;
+  sms_backup?: boolean;
+  whatsapp_backup?: boolean;
 };
 
 export type Category = { slug: string; name: string; group_name: string; icon: string; sort: number };
