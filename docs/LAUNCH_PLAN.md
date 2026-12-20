@@ -15,6 +15,8 @@ Ten features to make Find the best way to hire local help in Lagos, in build ord
 | 9 | Local languages and data saver | Native-speaker review of the Yoruba, Igbo, Hausa and Pidgin copy |
 | 10 | Business tools for providers | `EXPO_PUBLIC_WEB_URL` for share links |
 
+Status: all ten are built and the database changes are live. What's left is switching on the keys below.
+
 Secrets are set in Supabase → Edge Functions → Secrets, never in the app.
 
 ---
@@ -147,3 +149,5 @@ Secrets are set in Supabase → Edge Functions → Secrets, never in the app.
 4. In Paystack, set the webhook URL to `https://<project>.supabase.co/functions/v1/paystack-webhook`.
 5. Add yourself as an admin: `insert into admins (user_id) values ('<your user id>');`
 6. Unpublish the sample providers.
+7. Set `EXPO_PUBLIC_WEB_URL` once the website is live, so shared profile links and QR codes point to it (until then they open the app).
+8. Have native speakers check the Pidgin, Yoruba, Igbo and Hausa copy in `src/i18n/strings.ts`.
