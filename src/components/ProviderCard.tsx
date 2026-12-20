@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { distance, naira } from '@/lib/format';
 import type { Provider } from '@/lib/types';
 import { colors, radius, space } from '@/theme/tokens';
+import { Badges } from './Badges';
 import { Photo } from './blocks';
 import { Text } from './Text';
 
@@ -27,6 +28,7 @@ export function ProviderCard({ provider }: { provider: Provider }) {
         <Text variant="small" color={provider.verified ? 'greenDark' : 'muted'}>
           {provider.verified ? 'Verified provider' : 'Local service provider'}
         </Text>
+        <Badges provider={provider} skip={['ID verified']} />
         <Text variant="small" color="muted" numberOfLines={2}>
           {provider.tagline}
         </Text>

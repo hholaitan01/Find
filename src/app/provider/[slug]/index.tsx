@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { MapPin, MessageCircle, Phone, ShieldCheck } from 'lucide-react-native';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
+import { Badges } from '@/components/Badges';
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
@@ -89,6 +90,7 @@ export default function ProviderProfile() {
         <Text variant="small" color="muted">
           {distance(p.distance_m)} • Replies in ~{p.reply_minutes} min
         </Text>
+        <Badges provider={p} />
         <Button
           size="sm"
           variant="ghost"

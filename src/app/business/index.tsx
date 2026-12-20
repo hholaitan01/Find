@@ -92,6 +92,10 @@ function Dashboard() {
         <Stat value={p.review_count ? Number(p.rating).toFixed(1) : '—'} label="Rating" />
       </Row>
       <Notice title={`Replies in ${p.reply_minutes} minutes`} body="Fast replies help customers plan their jobs." />
+      <Row>
+        <Button style={{ flex: 1 }} size="sm" variant="secondary" label="See insights" onPress={() => router.push('/business/insights')} />
+        <Button style={{ flex: 1 }} size="sm" variant="secondary" label="Share my profile" onPress={() => router.push('/business/share')} />
+      </Row>
 
       {p.on_break ? (
         <Notice tone="warning" title="You’re on a break" body="Your profile stays visible. New availability is paused.">
