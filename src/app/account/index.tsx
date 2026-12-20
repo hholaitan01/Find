@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { Bell, Briefcase, ClipboardList, LogOut, Shield, ShieldCheck, UserCog } from 'lucide-react-native';
+import { Bell, Briefcase, ClipboardList, Languages, LogOut, Shield, ShieldCheck, UserCog } from 'lucide-react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
@@ -39,6 +39,7 @@ export default function AccountScreen() {
           label="Business settings"
           onPress={() => router.push(myProvider ? '/business/settings' : '/onboarding/provider-setup')}
         />
+        <Button variant="outline" align="start" icon={icon(Languages)} label="Language and data" onPress={() => router.push('/account/language')} />
         <Button variant="outline" align="start" icon={icon(Shield)} label="Privacy and safety" onPress={() => router.push('/account/privacy')} />
         {isAdmin ? (
           <Button variant="outline" align="start" icon={icon(ShieldCheck)} label="Find admin" onPress={() => router.push('/admin/verifications')} />

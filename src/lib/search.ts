@@ -40,7 +40,7 @@ export function resultsTitle(p: ResultsParams) {
   if (p.available) return 'Available now';
   if (p.sort === 'nearest') return 'Nearest first';
   if (p.sort === 'rating') return 'Highest rated';
-  return 'People near you';
+  return null;
 }
 
 export const POPULAR_SEARCHES = [

@@ -4,7 +4,9 @@ import { Briefcase, House, MessageCircle, Search } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
 
 import { supabase } from "@/lib/supabase";
+import type { StringKey } from "@/i18n/strings";
 import { useApp } from "@/state/AppState";
+import { usePrefs } from "@/state/Preferences";
 import { CONTENT_MAX_WIDTH, colors } from "@/theme/tokens";
 import { Text } from "./Text";
 
@@ -12,14 +14,14 @@ export type Tab = "home" | "search" | "messages" | "business";
 
 const items: {
   key: Tab;
-  label: string;
+  label: StringKey;
   href: "/" | "/search" | "/inbox" | "/business";
   Icon: typeof House;
 }[] = [
-  { key: "home", label: "Home", href: "/", Icon: House },
-  { key: "search", label: "Search", href: "/search", Icon: Search },
-  { key: "messages", label: "Messages", href: "/inbox", Icon: MessageCircle },
-  { key: "business", label: "Business", href: "/business", Icon: Briefcase },
+  { key: "home", label: "tab.home", href: "/", Icon: House },
+  { key: "search", label: "tab.search", href: "/search", Icon: Search },
+  { key: "messages", label: "tab.messages", href: "/inbox", Icon: MessageCircle },
+  { key: "business", label: "tab.business", href: "/business", Icon: Briefcase },
 ];
 
 function useUnreadCount() {
@@ -48,6 +50,7 @@ export function BottomNav({
   bottomInset: number;
 }) {
   const { setMode } = useApp();
+  const { t } = usePrefs();
   const unread = useUnreadCount();
   return (
     <View style={[styles.bar, { paddingBottom: Math.max(bottomInset, 8) }]}>
@@ -60,7 +63,7 @@ export function BottomNav({
               key={key}
               accessibilityRole="tab"
               accessibilityState={{ selected: isActive }}
-              accessibilityLabel={label}
+              accessibilityLabel={t(label)}
               style={styles.item}
               onPress={() => {
                 setMode(key === "business" ? "working" : "hiring");
@@ -74,7 +77,7 @@ export function BottomNav({
                 ) : null}
               </View>
               <Text variant="caption" style={{ color }}>
-                {label}
+                {t(label)}
               </Text>
             </Pressable>
           );

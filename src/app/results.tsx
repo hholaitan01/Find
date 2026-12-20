@@ -14,12 +14,14 @@ import { useCategories, useProviders } from '@/lib/api';
 import { useSavedSearches } from '@/lib/savedSearches';
 import { cleanParams, readResultsParams, resultsTitle, toFilter } from '@/lib/search';
 import { useApp } from '@/state/AppState';
+import { usePrefs } from '@/state/Preferences';
 import { colors, radius, space } from '@/theme/tokens';
 
 /** "Results", "Nearest", "Highest rated", "Available", "Urgent", "Empty", "Loading" and "Search error". */
 export default function Results() {
   const params = readResultsParams(useLocalSearchParams());
   const { location, userId } = useApp();
+  const { t } = usePrefs();
   const saved = useSavedSearches();
   const [savedState, setSavedState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const { width } = useWindowDimensions();
@@ -58,7 +60,7 @@ export default function Results() {
       ) : state === 'empty' ? (
         <PageTitle title="No matching services" subtitle="Try a broader keyword or another area." />
       ) : (
-        <PageTitle title={resultsTitle(params)} />
+        <PageTitle title={resultsTitle(params) ?? t('results.title')} />
       )}
       {state === 'loading' ? (
         <>

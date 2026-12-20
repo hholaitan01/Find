@@ -12,10 +12,13 @@ import { Text } from '@/components/Text';
 import { ErrorState, Loading, Notice, Photo, Row, SectionTitle } from '@/components/blocks';
 import { useProviders } from '@/lib/api';
 import { useApp } from '@/state/AppState';
+import { LANGUAGES } from '@/i18n/strings';
+import { usePrefs } from '@/state/Preferences';
 import { colors, radius, space } from '@/theme/tokens';
 
 export default function Home() {
   const { location, userId, myProvider } = useApp();
+  const { t, lang } = usePrefs();
   const [q, setQ] = useState('');
   const providers = useProviders();
   const list = providers.data ?? [];
@@ -38,37 +41,38 @@ export default function Home() {
         onPress={() => router.push('/location')}
       />
       <Row>
-        <Chip label="Your account" onPress={() => router.push('/account')} />
-        <Chip label="Updates" onPress={() => router.push('/account/notifications')} />
+        <Chip label={t('home.account')} onPress={() => router.push('/account')} />
+        <Chip label={t('home.updates')} onPress={() => router.push('/account/notifications')} />
+        <Chip label={LANGUAGES.find((l) => l.code === lang)?.native ?? 'English'} onPress={() => router.push('/account/language')} />
       </Row>
 
       <Text variant="display" accessibilityRole="header" style={styles.hero}>
-        Find the right person today.
+        {t('home.hero')}
       </Text>
       <Text variant="body" color="muted">
-        Carpenters, generator repairers, drivers, designers and more. Rated nearby, ready to chat.
+        {t('home.sub')}
       </Text>
 
       <View style={styles.searchPanel}>
-        <Text variant="label">What are you looking for?</Text>
+        <Text variant="label">{t('home.lookingFor')}</Text>
         <Field
-          placeholder="Search services, people…"
+          placeholder={t('home.placeholder')}
           value={q}
           onChangeText={setQ}
           returnKeyType="search"
           onSubmitEditing={submit}
           accessibilityLabel="Search services or people"
         />
-        <Button label="Find" onPress={submit} />
+        <Button label={t('home.find')} onPress={submit} />
       </View>
 
       <Button
         variant="urgent"
-        label="I need this ASAP"
+        label={t('home.asap')}
         icon={<Zap size={16} color={colors.white} />}
         onPress={() => router.push({ pathname: '/results', params: { filter: 'urgent' } })}
       />
-      <Button variant="secondary" label="Get quotes from several providers" onPress={() => router.push('/quotes/new')} />
+      <Button variant="secondary" label={t('home.quotes')} onPress={() => router.push('/quotes/new')} />
       <Row>
         <Chip label="Generator repair" onPress={() => router.push('/category/generator-repair')} />
         <Chip label="Driver for today" onPress={() => router.push('/category/driver-for-the-day')} />
@@ -83,7 +87,7 @@ export default function Home() {
         />
       ) : null}
 
-      <SectionTitle>Available right now</SectionTitle>
+      <SectionTitle>{t('home.availableNow')}</SectionTitle>
       <Text variant="body" color="muted" style={styles.tight}>
         Same-day help, near you.
       </Text>
@@ -99,7 +103,7 @@ export default function Home() {
         <ProviderCard key={p.id} provider={p} />
       ))}
 
-      {topRated.length ? <SectionTitle>Top rated near you</SectionTitle> : null}
+      {topRated.length ? <SectionTitle>{t('home.topRated')}</SectionTitle> : null}
       {topRated.map((p) => (
         <ProviderCard key={p.id} provider={p} />
       ))}

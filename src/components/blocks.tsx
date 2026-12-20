@@ -1,10 +1,11 @@
 import { router, type Href } from 'expo-router';
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ActivityIndicator, Image, Pressable, StyleSheet, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native';
 
 import { publicPhotoUrl } from '@/lib/supabase';
 import { colors, radius, space } from '@/theme/tokens';
 import { Button } from './Button';
+import { usePrefs } from '@/state/Preferences';
 import { Text } from './Text';
 
 const PHOTOS = {
@@ -39,9 +40,27 @@ export function Photo({
   style?: StyleProp<ImageStyle>;
   label?: string;
 }) {
+  const { dataSaver } = usePrefs();
+  const [loadedFor, setLoadedFor] = useState<string | null>(null);
+  const source = photoSource(image);
+  // With data saver on, remote photos wait for a tap. Bundled photos cost nothing and always show.
+  const held = dataSaver && typeof source === 'object' && 'uri' in source && !source.uri.startsWith('file:') && !source.uri.startsWith('blob:') && loadedFor !== image;
+  if (held) {
+    return (
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`Load photo${label ? `: ${label}` : ''}`}
+        onPress={() => setLoadedFor(image ?? null)}
+        style={[{ width: '100%', height, borderRadius: radius[12], backgroundColor: colors.line, alignItems: 'center', justifyContent: 'center' }, style as StyleProp<ViewStyle>]}>
+        <Text variant="small" color="muted">
+          Tap to load photo
+        </Text>
+      </Pressable>
+    );
+  }
   const img = (
     <Image
-      source={photoSource(image)}
+      source={source}
       accessibilityLabel={label}
       style={[{ width: '100%', height, borderRadius: radius[12], backgroundColor: colors.line }, style]}
       resizeMode="cover"
@@ -58,7 +77,8 @@ export function Photo({
 
 /** "← Back" — 90 × 44 secondary control at the top of every inner screen. */
 export function BackButton({ to, label, onPressOverride }: { to?: Href; label?: string; onPressOverride?: () => void }) {
-  const text = label ?? (to === '/' ? 'Home' : 'Back');
+  const { t } = usePrefs();
+  const text = label ?? t(to === '/' ? 'home' : 'back');
   return (
     <Button
       size="sm"

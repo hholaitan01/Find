@@ -12,11 +12,13 @@ import { useCategories } from '@/lib/api';
 import { POPULAR_SEARCHES } from '@/lib/search';
 import { useRecentSearches, useSavedSearches } from '@/lib/savedSearches';
 import { useApp } from '@/state/AppState';
+import { usePrefs } from '@/state/Preferences';
 import { colors } from '@/theme/tokens';
 
 /** "Search", "Search typed" and "Search no match". */
 export default function Search() {
   const { location } = useApp();
+  const { t } = usePrefs();
   const categoriesQuery = useCategories();
   const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data]);
   const [q, setQ] = useState('');
@@ -45,8 +47,8 @@ export default function Search() {
     <Screen tab="search">
       <BackButton to="/" />
       <PageTitle
-        title={!typed ? 'What do you need?' : matches.length ? 'Find a service' : 'Search your way'}
-        subtitle={!typed ? 'Search by service, keyword or neighbourhood.' : undefined}
+        title={!typed ? t('search.title') : matches.length ? 'Find a service' : 'Search your way'}
+        subtitle={!typed ? t('search.subtitle') : undefined}
       />
       <Field
         label="Service or keyword"
@@ -64,7 +66,7 @@ export default function Search() {
         onPress={() => router.push('/location')}
       />
 
-      <Button label="Find services" onPress={typed ? submit : () => router.push('/results')} />
+      <Button label={t('search.find')} onPress={typed ? submit : () => router.push('/results')} />
       {typed ? <Button variant="secondary" label="Clear search" onPress={() => setQ('')} /> : null}
 
       {typed && matches.length ? (

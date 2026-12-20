@@ -13,6 +13,7 @@ import { BackButton, Notice, PageTitle, Photo, Row } from '@/components/blocks';
 import { Chip } from '@/components/Chip';
 import { fileSize, uploadJobAttachment, type PickedFile, type Stage } from '@/lib/jobs';
 import { useApp } from '@/state/AppState';
+import { uploadQuality } from '@/state/Preferences';
 import { colors } from '@/theme/tokens';
 
 const MAX_BYTES = 10 * 1024 * 1024;
@@ -39,7 +40,7 @@ export default function Attachments() {
   };
 
   const pickPhoto = async () => {
-    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: 0.7 });
+    const res = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ['images'], quality: uploadQuality(0.7) });
     const a = res.canceled ? null : res.assets?.[0];
     if (!a) return;
     choose({
