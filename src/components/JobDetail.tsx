@@ -10,6 +10,7 @@ import { useApp } from '@/state/AppState';
 import { colors, radius, space } from '@/theme/tokens';
 import { Button } from './Button';
 import { JobSummary } from './JobSummary';
+import { PaymentPanel } from './PaymentPanel';
 import { Screen } from './Screen';
 import { Text } from './Text';
 import { BackButton, Card, ErrorState, Loading, Notice, PageTitle, SectionTitle } from './blocks';
@@ -85,7 +86,9 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
   if (confirm) {
     const copy = {
       cancel: ['Cancel this job?', 'The agreement will show a cancelled status.', 'Confirm cancellation', 'Keep job'],
-      complete: ['Is the work complete?', 'Confirm after reviewing the agreed work.', 'Confirm completion', 'Keep job open'],
+      complete: isProvider
+        ? ['Is the work complete?', 'The customer is asked to confirm. Any held payment is released to you after they confirm, or in 48 hours.', 'Confirm completion', 'Keep job open']
+        : ['Is the work complete?', 'Confirm after reviewing the agreed work. Any payment held by Find is released to the provider.', 'Confirm completion', 'Keep job open'],
       decline: ['Decline this request?', 'The customer will receive a status update.', 'Decline request', 'Keep reviewing'],
     }[confirm];
     return (
@@ -130,6 +133,8 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
         <Notice tone="info" title="New time proposed" body={`${j.proposed_time} is waiting for confirmation.`} />
       ) : null}
       {error ? <Notice tone="error" title="Not updated" body={error} /> : null}
+
+      <PaymentPanel job={j} isProvider={isProvider} />
 
       {/* Primary actions per state */}
       {isProvider && j.status === 'pending' ? (

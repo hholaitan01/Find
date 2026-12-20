@@ -228,6 +228,10 @@ function Settings({ p }: { p: Provider }) {
           {row('Hours', p.working_hours, 'Edit hours', 'schedule')}
           {row('Next opening', p.next_available, 'Edit next opening', 'schedule')}
           {row('Pricing', p.pricing_kind, 'Edit pricing', 'pricing')}
+          <Card>
+            <InfoRow label="Payouts" value="Bank account for payments through Find" />
+            <Button size="sm" variant="secondary" label="Manage payouts" onPress={() => router.push('/business/payouts')} />
+          </Card>
           {p.on_break ? (
             <Button
               variant="secondary"
