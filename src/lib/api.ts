@@ -46,29 +46,36 @@ export function useBlockedIds() {
 
 export function useProviders(filter: ProviderFilter = {}) {
   const { origin } = useApp();
-  const categories = useCategories().data;
   const blocked = useBlockedIds().data;
   return useQuery({
     queryKey: ['providers', filter, blocked?.length ?? 0, origin.lat, origin.lng],
-    enabled: !filter.q || !!categories,
     queryFn: async () => {
       let query = supabase.from('providers').select(PROVIDER_SELECT).eq('published', true);
       if (filter.category) query = query.eq('category_slug', filter.category);
       if (filter.urgent) query = query.eq('takes_urgent', true).eq('on_break', false);
       if (filter.available) query = query.eq('available_now', true).eq('on_break', false);
+      let ranked: string[] | null = null;
       if (filter.q) {
-        const term = filter.q.trim().replace(/[%,()]/g, ' ');
-        const words = term.toLowerCase().split(/\s+/).filter((w) => w.length > 2);
-        const catMatches = (categories ?? [])
-          .filter((c) => words.some((w) => c.name.toLowerCase().includes(w) || c.slug.includes(w)))
-          .map((c) => c.slug);
-        const ors = words.flatMap((w) => [`business_name.ilike.%${w}%`, `tagline.ilike.%${w}%`, `about.ilike.%${w}%`]);
-        if (catMatches.length) ors.push(`category_slug.in.(${catMatches.join(',')})`);
-        if (ors.length) query = query.or(ors.join(','));
+        // Server-side search: everyday words, typos, then rating, distance, reply speed and verification.
+        const { data: hits, error: rpcErr } = await supabase.rpc('search_providers', {
+          p_q: filter.q.trim(),
+          p_lat: origin.lat,
+          p_lng: origin.lng,
+          p_category: filter.category ?? null,
+          p_urgent: !!filter.urgent,
+          p_available: !!filter.available,
+        });
+        if (rpcErr) throw rpcErr;
+        ranked = ((hits as { id: string }[] | null) ?? []).map((h) => h.id);
+        if (!ranked.length) return [];
+        query = query.in('id', ranked);
       }
       const { data, error } = await query;
       if (error) throw error;
       const list = (data as Provider[]).filter((p) => !blocked?.includes(p.id)).map((p) => withDistance(p, origin));
+      if (ranked && (!filter.sort || filter.sort === 'recommended')) {
+        return list.sort((a, b) => ranked!.indexOf(a.id) - ranked!.indexOf(b.id));
+      }
       return sortProviders(list, filter.sort);
     },
   });

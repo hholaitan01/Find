@@ -8,7 +8,10 @@ import { ProviderCard } from '@/components/ProviderCard';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { BackButton, Loading, Notice, PageTitle, Row, SectionTitle } from '@/components/blocks';
+import { useState } from 'react';
+
 import { useCategories, useProviders } from '@/lib/api';
+import { useSavedSearches } from '@/lib/savedSearches';
 import { cleanParams, readResultsParams, resultsTitle, toFilter } from '@/lib/search';
 import { useApp } from '@/state/AppState';
 import { colors, radius, space } from '@/theme/tokens';
@@ -16,7 +19,9 @@ import { colors, radius, space } from '@/theme/tokens';
 /** "Results", "Nearest", "Highest rated", "Available", "Urgent", "Empty", "Loading" and "Search error". */
 export default function Results() {
   const params = readResultsParams(useLocalSearchParams());
-  const { location } = useApp();
+  const { location, userId } = useApp();
+  const saved = useSavedSearches();
+  const [savedState, setSavedState] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const { width } = useWindowDimensions();
   const categories = useCategories().data;
   const providers = useProviders(toFilter(params));
@@ -26,6 +31,20 @@ export default function Results() {
   const filterCount = Number(!!params.urgent) + Number(!!params.available);
   const twoCol = width >= 900;
   const state = providers.isLoading ? 'loading' : providers.isError ? 'error' : list.length ? 'list' : 'empty';
+
+  const label = params.q ? `${params.q} near ${location.split(',')[0]}` : category ? `${category.name} near ${location.split(',')[0]}` : null;
+  const alreadySaved = !!label && !!saved.data?.some((s) => s.label === label);
+  const saveSearch = async () => {
+    if (!userId) return router.push('/auth/sign-in');
+    if (!label) return;
+    setSavedState('busy');
+    try {
+      await saved.save({ q: params.q, category: params.category, label });
+      setSavedState('done');
+    } catch {
+      setSavedState('error');
+    }
+  };
 
   const go = (path: '/filters' | '/sort') => router.push({ pathname: path, params: cleanParams(params) });
 
@@ -58,6 +77,11 @@ export default function Results() {
 
       {state === 'empty' ? (
         <>
+          {label ? (
+            <Notice title="Get told when someone joins" body={`We’ll alert you when a provider matching “${label}” joins Find.`}>
+              <Button size="sm" label={alreadySaved || savedState === 'done' ? 'Search saved' : 'Save this search'} disabled={alreadySaved || savedState === 'done'} loading={savedState === 'busy'} onPress={saveSearch} />
+            </Notice>
+          ) : null}
           <Button label="Clear filters and show all" onPress={() => router.replace('/results')} />
           <Button variant="secondary" label="Change location" onPress={() => router.push('/location')} />
         </>
@@ -95,6 +119,15 @@ export default function Results() {
             label="Get quotes instead"
             onPress={() => router.push({ pathname: '/quotes/new', params: { ...(params.category ? { category: params.category } : {}), ...(params.urgent ? { urgent: '1' } : {}) } })}
           />
+          {label ? (
+            <Button
+              variant="ghost"
+              label={alreadySaved || savedState === 'done' ? 'Search saved • we’ll alert you to new matches' : savedState === 'error' ? 'Not saved — try again' : 'Save this search'}
+              disabled={alreadySaved || savedState === 'done'}
+              loading={savedState === 'busy'}
+              onPress={saveSearch}
+            />
+          ) : null}
           <Button
             variant="ghost"
             label="See them on a map"

@@ -6,9 +6,11 @@ import { Button } from '@/components/Button';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { Field } from '@/components/Field';
 import { Screen } from '@/components/Screen';
-import { BackButton, PageTitle, SectionTitle } from '@/components/blocks';
+import { Chip } from '@/components/Chip';
+import { BackButton, PageTitle, Row, SectionTitle } from '@/components/blocks';
 import { useCategories } from '@/lib/api';
 import { POPULAR_SEARCHES } from '@/lib/search';
+import { useRecentSearches, useSavedSearches } from '@/lib/savedSearches';
 import { useApp } from '@/state/AppState';
 import { colors } from '@/theme/tokens';
 
@@ -18,6 +20,8 @@ export default function Search() {
   const categoriesQuery = useCategories();
   const categories = useMemo(() => categoriesQuery.data ?? [], [categoriesQuery.data]);
   const [q, setQ] = useState('');
+  const recent = useRecentSearches();
+  const saved = useSavedSearches();
   const term = q.trim().toLowerCase();
 
   const matches = useMemo(() => {
@@ -31,6 +35,7 @@ export default function Search() {
 
   const submit = () => {
     if (!term) return;
+    recent.add(q);
     router.push({ pathname: '/results', params: { q: q.trim() } });
   };
 
@@ -61,6 +66,52 @@ export default function Search() {
 
       <Button label="Find services" onPress={typed ? submit : () => router.push('/results')} />
       {typed ? <Button variant="secondary" label="Clear search" onPress={() => setQ('')} /> : null}
+
+      {typed && matches.length ? (
+        <>
+          <SectionTitle>Matching services</SectionTitle>
+          {matches.slice(0, 5).map((c) => (
+            <Button
+              key={c.slug}
+              variant="outline"
+              align="start"
+              label={c.name}
+              icon={<CategoryIcon name={c.icon} size={16} />}
+              onPress={() => router.push({ pathname: '/category/[slug]', params: { slug: c.slug } })}
+            />
+          ))}
+        </>
+      ) : null}
+
+      {!typed && recent.list.length ? (
+        <>
+          <SectionTitle>Recent searches</SectionTitle>
+          <Row style={{ flexWrap: 'wrap' }}>
+            {recent.list.map((r) => (
+              <Chip key={r} label={r} onPress={() => router.push({ pathname: '/results', params: { q: r } })} />
+            ))}
+          </Row>
+          <Button size="sm" variant="ghost" align="start" label="Clear recent searches" onPress={() => recent.clear()} />
+        </>
+      ) : null}
+
+      {!typed && saved.data?.length ? (
+        <>
+          <SectionTitle>Saved searches</SectionTitle>
+          {saved.data.map((sv) => (
+            <Row key={sv.id} style={{ alignItems: 'center' }}>
+              <Button
+                style={{ flex: 1 }}
+                variant="outline"
+                align="start"
+                label={sv.label}
+                onPress={() => router.push({ pathname: '/results', params: { ...(sv.q ? { q: sv.q } : {}), ...(sv.category_slug ? { category: sv.category_slug } : {}) } })}
+              />
+              <Button size="sm" variant="ghost" label="Remove" onPress={() => saved.remove(sv.id)} />
+            </Row>
+          ))}
+        </>
+      ) : null}
 
       {!typed ? (
         <>
