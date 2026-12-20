@@ -4,11 +4,13 @@ import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { useJob, useJobAttachments, useJobReview } from '@/lib/api';
-import { attachmentUrl, fileSize, jobErrorMessage, updateJob, useInvalidateJob } from '@/lib/jobs';
+import { addPairToPortfolio, attachmentUrl, fileSize, jobErrorMessage, jobTitle, updateJob, useInvalidateJob } from '@/lib/jobs';
+import { labelToDate } from '@/lib/slots';
 import type { Job } from '@/lib/types';
 import { useApp } from '@/state/AppState';
 import { colors, radius, space } from '@/theme/tokens';
 import { Button } from './Button';
+import { JobProgress } from './JobProgress';
 import { JobSummary } from './JobSummary';
 import { PaymentPanel } from './PaymentPanel';
 import { Screen } from './Screen';
@@ -44,6 +46,7 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
   const [confirm, setConfirm] = useState<Confirm>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [portfolio, setPortfolio] = useState<'idle' | 'busy' | 'done' | 'error'>('idle');
   const j = job.data;
 
   if (job.isLoading) {
@@ -107,6 +110,25 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
     );
   }
 
+  const files = attachments.data ?? [];
+  const beforePhoto = [...files].reverse().find((a) => a.kind === 'photo' && a.stage === 'before');
+  const afterPhoto = [...files].reverse().find((a) => a.kind === 'photo' && a.stage === 'after');
+  const groups = [
+    { key: 'before', title: 'Before the work', items: files.filter((a) => a.stage === 'before') },
+    { key: 'after', title: 'After the work', items: files.filter((a) => a.stage === 'after') },
+    { key: 'other', title: 'Other files', items: files.filter((a) => !a.stage || a.stage === 'other') },
+  ].filter((g) => g.items.length);
+  const addToPortfolio = async () => {
+    if (!beforePhoto || !afterPhoto || !userId || !j.provider_id) return;
+    setPortfolio('busy');
+    try {
+      await addPairToPortfolio(userId, j.provider_id, beforePhoto.path, afterPhoto.path, jobTitle(j.description));
+      setPortfolio('done');
+    } catch {
+      setPortfolio('error');
+    }
+  };
+
   const proposalFromOther = j.proposed_time && j.proposed_by && j.proposed_by !== userId;
 
   return (
@@ -124,7 +146,9 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
             size="sm"
             label="Accept new time"
             loading={busy === 'time'}
-            onPress={() => act('time', { scheduled_for: j.proposed_time, proposed_time: null, proposed_by: null })}
+            onPress={() =>
+              act('time', { scheduled_for: j.proposed_time, scheduled_at: labelToDate(j.proposed_time)?.toISOString() ?? null, proposed_time: null, proposed_by: null })
+            }
           />
           <Button size="sm" variant="secondary" label="Keep current time" onPress={() => act('keep', { proposed_time: null, proposed_by: null })} />
         </Notice>
@@ -134,6 +158,7 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
       ) : null}
       {error ? <Notice tone="error" title="Not updated" body={error} /> : null}
 
+      <JobProgress job={j} isProvider={isProvider} />
       <PaymentPanel job={j} isProvider={isProvider} />
 
       {/* Primary actions per state */}
@@ -163,6 +188,24 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
       {!isProvider && j.status === 'pending' ? (
         <Button variant="secondary" label="Request a new time" onPress={() => router.push({ pathname: '/jobs/[id]/reschedule', params: { id: j.id } })} />
       ) : null}
+      {isProvider && j.status === 'completed' && !afterPhoto ? (
+        <Notice title="Add an after photo" body="A photo of the finished work protects you if there’s a question later, and can go in your portfolio.">
+          <Button size="sm" label="Add after photo" onPress={() => router.push({ pathname: '/jobs/[id]/attachments', params: { id: j.id, stage: 'after' } })} />
+        </Notice>
+      ) : null}
+      {isProvider && j.status === 'completed' && beforePhoto && afterPhoto ? (
+        portfolio === 'done' ? (
+          <Notice tone="success" title="Added to your portfolio" body="Customers can see the before and after in your gallery." />
+        ) : (
+          <>
+            {portfolio === 'error' ? <Notice tone="error" title="Not added" body="Check your connection and try again." /> : null}
+            <Button variant="secondary" label="Add before and after to my portfolio" loading={portfolio === 'busy'} onPress={addToPortfolio} />
+          </>
+        )
+      ) : null}
+      {!isProvider && j.status === 'completed' && j.providers?.slug ? (
+        <Button variant="secondary" label={`Book ${j.providers.business_name.split(' ')[0]} again`} onPress={() => router.push({ pathname: '/jobs/new', params: { provider: j.providers!.slug } })} />
+      ) : null}
       {!isProvider && j.status === 'completed' && !review.data && !review.isLoading ? (
         <Button label="Write a review" onPress={() => router.push({ pathname: '/jobs/[id]/review', params: { id: j.id } })} />
       ) : null}
@@ -188,8 +231,15 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
       ) : null}
 
       <SectionTitle>Shared attachments</SectionTitle>
-      {attachments.data?.length ? (
-        attachments.data.map((a) => (
+      {groups.length ? (
+        groups.map((g) => (
+          <View key={g.key} style={{ gap: space[8] }}>
+            {groups.length > 1 || g.key !== 'other' ? (
+              <Text variant="caption" color="muted">
+                {g.title}
+              </Text>
+            ) : null}
+            {g.items.map((a) => (
           <Pressable
             key={a.id}
             accessibilityRole="link"
@@ -206,6 +256,8 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
               </Text>
             </View>
           </Pressable>
+            ))}
+          </View>
         ))
       ) : (
         <Text variant="small" color="muted">
@@ -213,7 +265,7 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
         </Text>
       )}
       {j.status === 'pending' || j.status === 'draft' ? (
-        <Button variant="outline" label="Share an attachment" onPress={() => router.push({ pathname: '/jobs/[id]/attachments', params: { id: j.id } })} />
+        <Button variant="outline" label="Share an attachment" onPress={() => router.push({ pathname: '/jobs/[id]/attachments', params: { id: j.id, stage: 'before' } })} />
       ) : null}
 
       {['draft', 'pending', 'accepted'].includes(j.status) ? (

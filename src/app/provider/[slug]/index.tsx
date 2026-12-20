@@ -1,13 +1,14 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect } from 'react';
 import { MapPin, MessageCircle, Phone, ShieldCheck } from 'lucide-react-native';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { BackButton, Card, ErrorState, Loading, Notice, PageTitle, Photo, Row, SectionTitle, Stat } from '@/components/blocks';
-import { useProvider, useReviews } from '@/lib/api';
+import { useHistoryWith, useProvider, useReviews } from '@/lib/api';
+import { jobTitle, STATUS_LABEL } from '@/lib/jobs';
 import { useMessageProvider } from '@/lib/contact';
 import { distance, monthYear, naira } from '@/lib/format';
 import { directionsUrl, providerCoords } from '@/lib/geo';
@@ -22,6 +23,7 @@ export default function ProviderProfile() {
   const provider = useProvider(slug);
   const p = provider.data;
   const reviews = useReviews(p?.id);
+  const history = useHistoryWith(p?.id);
   const contact = useMessageProvider();
 
   useEffect(() => {
@@ -114,6 +116,25 @@ export default function ProviderProfile() {
       <Button label={`Message ${p.business_name.split(' ')[0]}`} loading={contact.busy} onPress={message} />
       <Button variant="secondary" label="Show phone number" onPress={call} />
       {contact.error ? <Notice tone="error" title="Can’t message" body={contact.error} /> : null}
+
+      {history.data?.length ? (
+        <>
+          <SectionTitle>Your history with them</SectionTitle>
+          {history.data.map((h) => (
+            <Pressable key={h.id} accessibilityRole="link" onPress={() => router.push({ pathname: '/jobs/[id]', params: { id: h.id } })}>
+              <Card>
+                <Text variant="label" numberOfLines={1}>
+                  {jobTitle(h.description)}
+                </Text>
+                <Text variant="caption" color="muted">
+                  {[STATUS_LABEL[h.status], h.price ? naira(h.price) : null, monthYear(h.updated_at)].filter(Boolean).join(' • ')}
+                </Text>
+              </Card>
+            </Pressable>
+          ))}
+          <Button variant="secondary" label="Book again" onPress={() => router.push({ pathname: '/jobs/new', params: { provider: p.slug } })} />
+        </>
+      ) : null}
 
       <SectionTitle>About</SectionTitle>
       <Text variant="body">{p.about}</Text>

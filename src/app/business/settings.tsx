@@ -6,6 +6,7 @@ import { OptionList } from '@/components/OptionList';
 import { Screen } from '@/components/Screen';
 import { SignInGate } from '@/components/SignInGate';
 import { Text } from '@/components/Text';
+import { HOURS_AVAILABILITY } from '@/lib/slots';
 import { BackButton, Card, InfoRow, Notice, PageTitle, SectionTitle } from '@/components/blocks';
 import { SETTINGS_OPTIONS, useUpdateMyProvider } from '@/lib/business';
 import { naira } from '@/lib/format';
@@ -99,7 +100,7 @@ function Settings({ p }: { p: Provider }) {
           <PageTitle title="Your working hours" subtitle="Customers see your hours and next opening." />
           {err}
           {current(p.working_hours)}
-          <OptionList selected={p.working_hours} onSelect={(v) => save({ working_hours: v }, 'schedule')} options={opts(SETTINGS_OPTIONS.working_hours)} />
+          <OptionList selected={p.working_hours} onSelect={(v) => save({ working_hours: v, availability: HOURS_AVAILABILITY[v] ?? p.availability }, 'schedule')} options={opts(SETTINGS_OPTIONS.working_hours)} />
           <SectionTitle>Next available</SectionTitle>
           {current(p.next_available)}
           <OptionList selected={p.next_available} onSelect={(v) => save({ next_available: v }, 'schedule')} options={opts(SETTINGS_OPTIONS.next_available)} />

@@ -9,8 +9,9 @@ import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { SignInGate } from '@/components/SignInGate';
 import { Text } from '@/components/Text';
-import { BackButton, Notice, PageTitle, Photo } from '@/components/blocks';
-import { fileSize, uploadJobAttachment, type PickedFile } from '@/lib/jobs';
+import { BackButton, Notice, PageTitle, Photo, Row } from '@/components/blocks';
+import { Chip } from '@/components/Chip';
+import { fileSize, uploadJobAttachment, type PickedFile, type Stage } from '@/lib/jobs';
 import { useApp } from '@/state/AppState';
 import { colors } from '@/theme/tokens';
 
@@ -18,7 +19,8 @@ const MAX_BYTES = 10 * 1024 * 1024;
 
 /** "Attachments", "Attachment photo / document", "Attachment sent" and "Attachment error". */
 export default function Attachments() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  const { id, stage: initialStage } = useLocalSearchParams<{ id: string; stage?: Stage }>();
+  const [stage, setStage] = useState<Stage>(initialStage ?? 'other');
   const { userId } = useApp();
   const qc = useQueryClient();
   const [file, setFile] = useState<PickedFile | null>(null);
@@ -63,7 +65,7 @@ export default function Attachments() {
     if (!file || !userId) return;
     setBusy(true);
     try {
-      await uploadJobAttachment(userId, id, file);
+      await uploadJobAttachment(userId, id, file, file.kind === 'photo' ? stage : 'other');
       qc.invalidateQueries({ queryKey: ['job-attachments', id] });
       setState('sent');
     } catch {
@@ -92,6 +94,16 @@ export default function Attachments() {
             <PageTitle title={file.kind === 'photo' ? 'Review your photo' : 'Review your document'} subtitle={`${file.kind === 'photo' ? 'Work photo' : 'Document'} • Ready to share`} />
             {file.kind === 'photo' ? <Photo image={file.uri} height={240} label={file.name} /> : null}
             <Notice tone="info" title={[file.name, fileSize(file.size)].filter(Boolean).join(' • ')} />
+            {file.kind === 'photo' ? (
+              <>
+                <Text variant="label">When was this taken?</Text>
+                <Row style={{ flexWrap: 'wrap' }}>
+                  {(['before', 'after', 'other'] as const).map((s) => (
+                    <Chip key={s} label={s === 'before' ? 'Before the work' : s === 'after' ? 'After the work' : 'Other'} state={stage === s ? 'selected' : 'default'} onPress={() => setStage(s)} />
+                  ))}
+                </Row>
+              </>
+            ) : null}
             <Button label={file.kind === 'photo' ? 'Send photo' : 'Send document'} loading={busy} onPress={upload} />
             <Button variant="secondary" label={file.kind === 'photo' ? 'Remove photo' : 'Remove document'} onPress={() => setState('pick')} />
           </>

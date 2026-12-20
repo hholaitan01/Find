@@ -13,6 +13,8 @@ import { Text } from './Text';
 import { Field } from './Field';
 import { JobSummary } from './JobSummary';
 import { OptionList } from './OptionList';
+import { SlotPicker } from './SlotPicker';
+import { labelToDate } from '@/lib/slots';
 import { Screen } from './Screen';
 import { BackButton, Notice, PageTitle } from './blocks';
 
@@ -35,6 +37,7 @@ export function JobEditor({ provider, job }: { provider: Provider; job?: Job | n
     description: description.trim(),
     price: parseNaira(price),
     scheduled_for: when || null,
+    scheduled_at: labelToDate(when)?.toISOString() ?? null,
     location: where || null,
   };
 
@@ -79,14 +82,24 @@ export function JobEditor({ provider, job }: { provider: Provider; job?: Job | n
   if (step === 'time') {
     return (
       <Screen>
-        <PageTitle title="Choose a time" subtitle="Confirm availability with your provider before the visit." />
+        <PageTitle title="Choose a time" subtitle={`Free times from ${provider.business_name}’s working hours.`} />
         <OptionList
           selected={when}
           onSelect={(v) => {
             setWhen(v);
             setStep('form');
           }}
-          options={timeOptions().map((t) => ({ label: t, value: t }))}
+          options={timeOptions()
+            .slice(0, 1)
+            .map((t) => ({ label: t, value: t }))}
+        />
+        <SlotPicker
+          provider={provider}
+          selected={when}
+          onSelect={(label) => {
+            setWhen(label);
+            setStep('form');
+          }}
         />
         <Button variant="ghost" label="Cancel" onPress={() => setStep('form')} />
       </Screen>

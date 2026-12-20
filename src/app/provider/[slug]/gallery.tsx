@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react-native';
 
 import { Button } from '@/components/Button';
+import { Chip } from '@/components/Chip';
 import { Screen } from '@/components/Screen';
 import { Text } from '@/components/Text';
 import { BackButton, Loading, PageTitle, Photo, Row } from '@/components/blocks';
@@ -16,6 +17,7 @@ export default function Gallery() {
   const provider = useProvider(slug);
   const contact = useMessageProvider();
   const [index, setIndex] = useState(0);
+  const [showBefore, setShowBefore] = useState(false);
   const p = provider.data;
   const photos = [...(p?.provider_photos ?? [])].sort((a, b) => a.sort - b.sort);
   const photo = photos[index];
@@ -35,7 +37,13 @@ export default function Gallery() {
       <PageTitle title="Past work" subtitle={`${p.business_name} • ${photos.length ? index + 1 : 0} of ${photos.length}`} />
       {photo ? (
         <>
-          <Photo image={photo.image} height={350} label={photo.title} />
+          <Photo image={showBefore && photo.before_image ? photo.before_image : photo.image} height={350} label={`${photo.title}${showBefore ? ' (before)' : ''}`} />
+          {photo.before_image ? (
+            <Row>
+              <Chip label="Before" state={showBefore ? 'selected' : 'default'} onPress={() => setShowBefore(true)} />
+              <Chip label="After" state={showBefore ? 'default' : 'selected'} onPress={() => setShowBefore(false)} />
+            </Row>
+          ) : null}
           <Text variant="label">{photo.title}</Text>
           {photo.caption ? (
             <Text variant="body" color="muted">
@@ -55,14 +63,20 @@ export default function Gallery() {
             variant="secondary"
             label="Previous"
             icon={<ChevronLeft size={16} color={colors.greenDark} />}
-            onPress={() => setIndex((i) => (i - 1 + photos.length) % photos.length)}
+            onPress={() => {
+              setShowBefore(false);
+              setIndex((i) => (i - 1 + photos.length) % photos.length);
+            }}
           />
           <Button
             style={{ flex: 1 }}
             variant="secondary"
             label="Next"
             icon={<ChevronRight size={16} color={colors.greenDark} />}
-            onPress={() => setIndex((i) => (i + 1) % photos.length)}
+            onPress={() => {
+              setShowBefore(false);
+              setIndex((i) => (i + 1) % photos.length);
+            }}
           />
         </Row>
       ) : (

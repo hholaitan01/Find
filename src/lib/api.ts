@@ -289,3 +289,24 @@ export function useNotifications() {
     },
   });
 }
+
+/** The signed-in customer's past jobs with one provider, newest first. */
+export function useHistoryWith(providerId: string | undefined) {
+  const { userId } = useApp();
+  return useQuery({
+    queryKey: ['history', providerId, userId],
+    enabled: !!providerId && !!userId,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('jobs')
+        .select('id, description, status, price, scheduled_for, updated_at')
+        .eq('provider_id', providerId!)
+        .eq('seeker_id', userId!)
+        .in('status', ['completed', 'accepted', 'pending'])
+        .order('updated_at', { ascending: false })
+        .limit(5);
+      if (error) throw error;
+      return data as Pick<Job, 'id' | 'description' | 'status' | 'price' | 'scheduled_for' | 'updated_at'>[];
+    },
+  });
+}
