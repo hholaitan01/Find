@@ -11,6 +11,7 @@ import { BackButton, Notice, PageTitle, Row, SectionTitle, Stat } from '@/compon
 import { useConversations } from '@/lib/api';
 import { profileChecklist, usePendingRequests, useUpdateMyProvider } from '@/lib/business';
 import { jobTitle } from '@/lib/jobs';
+import { useMyVerification } from '@/lib/verification';
 import { useApp } from '@/state/AppState';
 import { colors, radius, space } from '@/theme/tokens';
 
@@ -32,6 +33,7 @@ function Dashboard() {
   const convos = useConversations('provider');
   const requests = usePendingRequests();
   const update = useUpdateMyProvider();
+  const verification = useMyVerification();
   const [error, setError] = useState<string | null>(null);
 
   if (!p || !p.published) {
@@ -120,6 +122,11 @@ function Dashboard() {
         />
       ) : null}
       {percent < 100 ? <Button label="Complete my profile" onPress={() => router.push('/business/complete')} /> : null}
+      {!p.id_verified ? (
+        <Notice tone="info" title={verification.data?.status === 'submitted' ? 'Verification in progress' : 'Get the Verified badge'} body={verification.data?.status === 'submitted' ? 'We’re checking your details.' : 'Verified providers get more enquiries. It takes about 3 minutes.'}>
+          {verification.data?.status !== 'submitted' ? <Button size="sm" label="Get verified" onPress={() => router.push('/business/verify')} /> : null}
+        </Notice>
+      ) : null}
       <Button
         variant={percent < 100 ? 'secondary' : 'primary'}
         label="View public profile"

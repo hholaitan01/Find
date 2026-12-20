@@ -1,10 +1,11 @@
 import { router } from 'expo-router';
-import { Bell, Briefcase, ClipboardList, LogOut, Shield, UserCog } from 'lucide-react-native';
+import { Bell, Briefcase, ClipboardList, LogOut, Shield, ShieldCheck, UserCog } from 'lucide-react-native';
 
 import { Button } from '@/components/Button';
 import { Screen } from '@/components/Screen';
 import { SignInGate } from '@/components/SignInGate';
 import { BackButton, PageTitle } from '@/components/blocks';
+import { useIsAdmin } from '@/lib/verification';
 import { useApp } from '@/state/AppState';
 import { colors } from '@/theme/tokens';
 
@@ -12,6 +13,7 @@ import { colors } from '@/theme/tokens';
 /** "Account" — Your account hub. */
 export default function AccountScreen() {
   const { profile, myProvider } = useApp();
+  const isAdmin = useIsAdmin().data;
   const icon = (I: typeof Bell) => <I size={18} color={colors.green} />;
   return (
     <SignInGate>
@@ -38,6 +40,9 @@ export default function AccountScreen() {
           onPress={() => router.push(myProvider ? '/business/settings' : '/onboarding/provider-setup')}
         />
         <Button variant="outline" align="start" icon={icon(Shield)} label="Privacy and safety" onPress={() => router.push('/account/privacy')} />
+        {isAdmin ? (
+          <Button variant="outline" align="start" icon={icon(ShieldCheck)} label="Find admin" onPress={() => router.push('/admin/verifications')} />
+        ) : null}
         <Button
           variant="outline"
           align="start"

@@ -42,6 +42,9 @@ export type Provider = {
   availability_note: string;
   reply_minutes: number;
   verified: boolean;
+  id_verified?: boolean;
+  trade_verified?: boolean;
+  verified_at?: string | null;
   phone: string;
   background: BackgroundEntry[];
   service_area: string;
