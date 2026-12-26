@@ -1,7 +1,7 @@
 // Customer payments: start a Paystack checkout for an agreed job, confirm it, and (from the
 // database) release or refund held money.
 import { admin, callerId, cors, fromDatabase, json } from '../_shared/admin.ts';
-import { markHeld, refund, release } from '../_shared/money.ts';
+import { markHeld, refund, release, sendQueuedPayouts } from '../_shared/money.ts';
 import { PAYSTACK_KEY, paystack } from '../_shared/paystack.ts';
 
 Deno.serve(async (req) => {
@@ -9,8 +9,9 @@ Deno.serve(async (req) => {
   if (!PAYSTACK_KEY) return json({ error: 'payments_not_configured' }, 503);
   const body = await req.json().catch(() => ({}));
 
-  if (body.action === 'release' || body.action === 'refund') {
+  if (['release', 'refund', 'payouts'].includes(body.action)) {
     if (!(await fromDatabase(req))) return json({ error: 'forbidden' }, 403);
+    if (body.action === 'payouts') return json({ sent: await sendQueuedPayouts(body.provider_id) });
     return json(body.action === 'release' ? await release(body.payment_id) : await refund(body.payment_id));
   }
 
@@ -29,7 +30,11 @@ Deno.serve(async (req) => {
 
     const { data: profile } = await admin.from('profiles').select('email').eq('id', uid).maybeSingle();
     const { data: user } = await admin.auth.admin.getUserById(uid);
-    const email = profile?.email || user.user?.email || `customer-${uid.slice(0, 8)}@pay.find.ng`;
+    // Paystack needs an address and sends the receipt there, so it has to be the customer's own.
+    const typed = String(body.email ?? '').trim();
+    const email = profile?.email || user.user?.email || (/^\S+@\S+\.\S+$/.test(typed) ? typed : '');
+    if (!email) return json({ error: 'email_needed' }, 409);
+    if (email === typed) await admin.from('profiles').update({ email }).eq('id', uid);
     const reference = `find_${job.id.slice(0, 8)}_${Date.now()}`;
     const init = await paystack<{ authorization_url: string; access_code: string }>('/transaction/initialize', {
       method: 'POST',

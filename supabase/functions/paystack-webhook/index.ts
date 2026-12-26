@@ -1,6 +1,6 @@
 // Paystack events: confirms charges even if the customer closed the app, and tracks payouts and refunds.
 import { admin, json } from '../_shared/admin.ts';
-import { markHeld } from '../_shared/money.ts';
+import { markHeld, notifyAdmins, parsePayoutReference, payoutFailed } from '../_shared/money.ts';
 import { PAYSTACK_KEY } from '../_shared/paystack.ts';
 
 async function validSignature(raw: string, signature: string | null) {
@@ -20,34 +20,50 @@ Deno.serve(async (req) => {
   const evt = JSON.parse(raw);
   const d = evt.data ?? {};
 
-  switch (evt.event) {
+  try {
+    await handle(evt.event, d);
+  } catch (e) {
+    // Any answer but 200 makes Paystack send the event again.
+    console.error(evt.event, d.reference, e);
+    return json({ error: 'try again' }, 500);
+  }
+  return json({ received: true });
+});
+
+async function handle(event: string, d: any) {
+  switch (event) {
     case 'charge.success':
-      try {
-        await markHeld(d.reference, d.amount, d.currency);
-      } catch (e) {
-        // Any answer but 200 makes Paystack send the event again.
-        console.error('charge.success', d.reference, e);
-        return json({ error: 'try again' }, 500);
-      }
+      await markHeld(d.reference, d.amount, d.currency);
       break;
     case 'transfer.success':
     case 'transfer.failed':
     case 'transfer.reversed': {
-      const id = String(d.reference ?? '').replace(/^payout_/, '');
-      const uuid = id.length === 32 ? `${id.slice(0, 8)}-${id.slice(8, 12)}-${id.slice(12, 16)}-${id.slice(16, 20)}-${id.slice(20)}` : null;
-      if (uuid) {
-        await admin
-          .from('payouts')
-          .update(evt.event === 'transfer.success' ? { status: 'sent', failure: null } : { status: 'failed', failure: d.reason ?? evt.event })
-          .eq('id', uuid);
+      // A message about an earlier attempt matches no row, so it can't undo a later one.
+      const p = parsePayoutReference(d.reference);
+      if (!p) break;
+      if (event !== 'transfer.success') {
+        await payoutFailed(p.id, p.attempt, d.reason ?? 'The bank returned the transfer.');
+        break;
       }
+      const { error } = await admin.from('payouts').update({ status: 'sent', failure: null }).eq('id', p.id).eq('attempt', p.attempt);
+      if (error) throw error;
       break;
     }
     case 'refund.processed': {
       const ref = d.transaction_reference ?? d.transaction?.reference;
-      if (ref) await admin.from('payments').update({ status: 'refunded', refunded_at: new Date().toISOString() }).eq('reference', ref);
+      if (!ref) break;
+      const { error } = await admin.from('payments').update({ status: 'refunded', refunded_at: new Date().toISOString() }).eq('reference', ref);
+      if (error) throw error;
+      break;
+    }
+    case 'refund.failed':
+    case 'refund.needs-attention': {
+      // Paystack needs a person: the customer's bank wouldn't take the money back.
+      const ref = d.transaction_reference ?? d.transaction?.reference;
+      const { data: pay, error } = await admin.from('payments').select('amount').eq('reference', ref ?? '').maybeSingle();
+      if (error) throw error;
+      if (pay) await notifyAdmins('Refund needs a look', `₦${pay.amount.toLocaleString('en-NG')} could not be returned to the customer. Open it under Refunds in Paystack.`);
       break;
     }
   }
-  return json({ received: true });
-});
+}

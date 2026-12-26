@@ -32,7 +32,7 @@ Deno.serve(async (req) => {
       body: { type: 'nuban', name: r.data.account_name, account_number: account, bank_code: bank, currency: 'NGN' },
     });
     if (!rec.ok) return json({ error: 'paystack', message: rec.message }, 502);
-    await admin.from('payout_accounts').upsert({
+    const { error } = await admin.from('payout_accounts').upsert({
       provider_id: provider.id,
       bank_code: bank,
       bank_name: String(body.bank_name ?? ''),
@@ -41,8 +41,9 @@ Deno.serve(async (req) => {
       recipient_code: rec.data.recipient_code,
       updated_at: new Date().toISOString(),
     });
-    const sent = await sendQueuedPayouts(provider.id);
-    return json({ saved: true, account_name: r.data.account_name, payouts_sent: sent });
+    if (error) return json({ error: 'db', message: error.message }, 500);
+    const sent = await sendQueuedPayouts(provider.id, true);
+    return json({ saved: true, account_name: r.data.account_name, payouts_sent: sent ?? 0 });
   }
 
   return json({ error: 'unknown_action' }, 400);
