@@ -5,7 +5,7 @@ import { Button } from '@/components/Button';
 import { Field } from '@/components/Field';
 import { Screen } from '@/components/Screen';
 import { BackButton, Notice, PageTitle } from '@/components/blocks';
-import { authMessage, sendPhoneCode, verifyPhoneCode } from '@/lib/auth';
+import { authMessage, linkRecoveryEmail, sendPhoneCode, verifyPhoneCode } from '@/lib/auth';
 import { toE164 } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { useApp } from '@/state/AppState';
@@ -37,6 +37,8 @@ export default function Verify() {
             phone: toE164(draft.phone),
           })
           .eq('id', session.user.id);
+        // Account recovery signs in by email, so the address has to be on the sign-in account too.
+        if (draft.email.trim()) await linkRecoveryEmail(draft.email);
         await refreshProfile();
       }
       router.replace('/onboarding/location');

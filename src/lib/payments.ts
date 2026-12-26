@@ -44,6 +44,8 @@ export async function functionError(e: unknown): Promise<string> {
       return 'The provider needs to accept the job before you can pay.';
     case 'no_price':
       return 'This job has no agreed price yet.';
+    case 'provider_not_available':
+      return 'This provider can’t take payments through Find yet.';
     case 'already_paid':
       return 'This job has already been paid.';
     case 'account_not_found':

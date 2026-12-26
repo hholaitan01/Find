@@ -49,7 +49,7 @@ export function PaymentPanel({ job, isProvider }: { job: Job; isProvider: boolea
             <Text variant="label">Pay safely through Find</Text>
           </View>
           <Text variant="small" color="muted">
-            We hold {naira(job.price)} until you confirm the work is done. If the job is cancelled, you get it back.
+            We hold {naira(job.price)} until you confirm the work is done. If the job is cancelled before work starts, you get it back.
           </Text>
           <Button label={`Pay ${naira(job.price)} securely`} loading={busy === 'pay'} onPress={() => run('pay', () => payForJob(job.id))} />
           {p?.status === 'pending' ? (

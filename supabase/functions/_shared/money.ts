@@ -9,22 +9,67 @@ async function notifyProvider(providerId: string, title: string, body: string, l
   if (pr?.owner_id) await admin.from('notifications').insert({ user_id: pr.owner_id, title, body, link });
 }
 
-/** Confirm a successful charge and hold the money. Safe to call more than once. */
-export async function markHeld(reference: string, paidKobo: number) {
-  const { data: pay } = await admin.from('payments').select('*').eq('reference', reference).maybeSingle();
+/** Money arrived that can't be held for this job, so send it straight back. */
+async function returnCharge(pay: Payment, why: string) {
+  console.error('returning charge', pay.reference, why);
+  // Claim the row first, so the webhook and the app checking at the same moment send one refund.
+  const { data: claimed, error } = await admin
+    .from('payments')
+    .update({ status: 'refunded', refunded_at: new Date().toISOString() })
+    .eq('id', pay.id)
+    .in('status', ['pending', 'failed'])
+    .select('id')
+    .maybeSingle();
+  if (error) throw error;
+  if (!claimed) return { ...pay, status: 'refunded' } as Payment;
+  const res = await paystack('/refund', { method: 'POST', body: { transaction: pay.reference } });
+  if (!res.ok) {
+    await admin.from('payments').update({ status: pay.status, refunded_at: null }).eq('id', pay.id);
+    throw new Error(`could not return ${pay.reference}: ${res.message}`);
+  }
+  await admin.from('notifications').insert({
+    user_id: pay.payer_id,
+    title: 'Refund on its way',
+    body: `₦${pay.amount.toLocaleString('en-NG')} is being returned to your card or account. ${why}`,
+    link: `/jobs/${pay.job_id}`,
+  });
+  return { ...pay, status: 'refunded' } as Payment;
+}
+
+/**
+ * Confirm a successful charge and hold the money. Safe to call more than once.
+ * A failed payment can still succeed: Paystack lets the customer try again on the same page.
+ * Throws when the database can't be written, so the webhook is sent again.
+ */
+export async function markHeld(reference: string, paidKobo: number, currency = 'NGN') {
+  const { data: pay, error: readError } = await admin.from('payments').select('*').eq('reference', reference).maybeSingle();
+  if (readError) throw readError;
   if (!pay) return null;
-  if (pay.status !== 'pending') return pay as Payment;
-  if (paidKobo < pay.amount * 100) {
+  if (!['pending', 'failed'].includes(pay.status)) return pay as Payment;
+  if (currency !== 'NGN' || paidKobo < pay.amount * 100) {
+    console.error('charge does not match', reference, paidKobo, currency);
     await admin.from('payments').update({ status: 'failed' }).eq('id', pay.id);
     return { ...pay, status: 'failed' } as Payment;
   }
-  const { data: updated } = await admin
+  const { data: job, error: jobError } = await admin.from('jobs').select('status').eq('id', pay.job_id).maybeSingle();
+  if (jobError) throw jobError;
+  if (job?.status === 'cancelled') return await returnCharge(pay as Payment, 'The job was already cancelled.');
+
+  const { data: updated, error } = await admin
     .from('payments')
-    .update({ status: 'held', paid_at: new Date().toISOString() })
+    .update({
+      status: 'held',
+      paid_at: new Date().toISOString(),
+      // Paid after the provider marked the job complete: start the 48 hours now.
+      ...(job?.status === 'completed' ? { release_after: new Date(Date.now() + 48 * 3600_000).toISOString() } : {}),
+    })
     .eq('id', pay.id)
-    .eq('status', 'pending')
+    .in('status', ['pending', 'failed'])
     .select('*')
     .maybeSingle();
+  // Another payment for this job is already held or released.
+  if (error?.code === '23505') return await returnCharge(pay as Payment, 'This job was already paid.');
+  if (error) throw error;
   if (updated) {
     await notifyProvider(
       pay.provider_id,
@@ -43,7 +88,9 @@ export async function sendQueuedPayouts(providerId: string) {
   const { data: queued } = await admin.from('payouts').select('*').eq('provider_id', providerId).in('status', ['queued', 'failed']);
   let sent = 0;
   for (const p of queued ?? []) {
-    await admin.from('payouts').update({ status: 'sending' }).eq('id', p.id);
+    // Claim the row first, so two runs at once can't both send it.
+    const { data: claimed } = await admin.from('payouts').update({ status: 'sending' }).eq('id', p.id).in('status', ['queued', 'failed']).select('id').maybeSingle();
+    if (!claimed) continue;
     const res = await paystack<{ transfer_code: string; status: string }>('/transfer', {
       method: 'POST',
       body: { source: 'balance', amount: p.amount * 100, recipient: acct.recipient_code, reason: 'Find job payout', reference: `payout_${p.id.replace(/-/g, '')}` },
@@ -62,7 +109,16 @@ export async function release(paymentId: string) {
   const { data: pay } = await admin.from('payments').select('*').eq('id', paymentId).maybeSingle();
   if (!pay || pay.status !== 'held') return { skipped: true };
   const fee = feeFor(pay.amount);
-  await admin.from('payments').update({ status: 'released', fee, released_at: new Date().toISOString(), release_after: null }).eq('id', pay.id);
+  // Only if it is still held: the customer may have reported a problem a moment ago.
+  const { data: released, error } = await admin
+    .from('payments')
+    .update({ status: 'released', fee, released_at: new Date().toISOString(), release_after: null })
+    .eq('id', pay.id)
+    .eq('status', 'held')
+    .select('id')
+    .maybeSingle();
+  if (error) return { error: error.message };
+  if (!released) return { skipped: true };
   await admin.from('payouts').upsert({ payment_id: pay.id, provider_id: pay.provider_id, amount: pay.amount - fee }, { onConflict: 'payment_id' });
   const sent = await sendQueuedPayouts(pay.provider_id);
   await notifyProvider(

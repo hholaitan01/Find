@@ -8,7 +8,10 @@ async function validSignature(raw: string, signature: string | null) {
   const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(PAYSTACK_KEY), { name: 'HMAC', hash: 'SHA-512' }, false, ['sign']);
   const mac = await crypto.subtle.sign('HMAC', key, new TextEncoder().encode(raw));
   const hex = Array.from(new Uint8Array(mac)).map((b) => b.toString(16).padStart(2, '0')).join('');
-  return hex === signature;
+  if (hex.length !== signature.length) return false;
+  let diff = 0;
+  for (let i = 0; i < hex.length; i++) diff |= hex.charCodeAt(i) ^ signature.charCodeAt(i);
+  return diff === 0;
 }
 
 Deno.serve(async (req) => {
@@ -19,7 +22,13 @@ Deno.serve(async (req) => {
 
   switch (evt.event) {
     case 'charge.success':
-      await markHeld(d.reference, d.amount);
+      try {
+        await markHeld(d.reference, d.amount, d.currency);
+      } catch (e) {
+        // Any answer but 200 makes Paystack send the event again.
+        console.error('charge.success', d.reference, e);
+        return json({ error: 'try again' }, 500);
+      }
       break;
     case 'transfer.success':
     case 'transfer.failed':
