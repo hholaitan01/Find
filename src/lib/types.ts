@@ -69,7 +69,7 @@ export type Conversation = {
   provider_id: string;
   last_message_at: string;
   providers?: Pick<Provider, 'id' | 'slug' | 'business_name' | 'reply_minutes' | 'owner_id' | 'starting_price'> | null;
-  profiles?: Pick<Profile, 'full_name'> | null;
+  customer_name?: string | null;
   messages?: Message[];
 };
 
@@ -103,7 +103,7 @@ export type Job = {
   created_at: string;
   updated_at: string;
   providers?: Pick<Provider, 'id' | 'slug' | 'business_name' | 'category_slug' | 'owner_id'> | null;
-  profiles?: Pick<Profile, 'full_name'> | null;
+  customer_name?: string | null;
 };
 
 export type JobAttachment = { id: string; job_id: string; path: string; kind: 'photo' | 'document'; name: string; size_bytes: number | null; stage?: 'before' | 'after' | 'other' };

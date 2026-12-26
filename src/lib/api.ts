@@ -132,7 +132,7 @@ export function useConversations(as: 'seeker' | 'provider' = 'seeker') {
     queryFn: async () => {
       let q = supabase
         .from('conversations')
-        .select('*, providers(id, slug, business_name, reply_minutes, owner_id, starting_price), profiles(full_name), messages(id, body, from_provider, read_at, created_at)')
+        .select('*, providers(id, slug, business_name, reply_minutes, owner_id, starting_price), customer_name, messages(id, body, from_provider, read_at, created_at)')
         .order('last_message_at', { ascending: false })
         .order('created_at', { referencedTable: 'messages', ascending: false })
         .limit(1, { referencedTable: 'messages' });
@@ -151,7 +151,7 @@ export function useConversation(id: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('conversations')
-        .select('*, providers(id, slug, business_name, reply_minutes, owner_id, starting_price), profiles(full_name)')
+        .select('*, providers(id, slug, business_name, reply_minutes, owner_id, starting_price), customer_name')
         .eq('id', id!)
         .maybeSingle();
       if (error) throw error;
@@ -217,7 +217,7 @@ export async function openConversation(userId: string, providerId: string) {
   return data.id as string;
 }
 
-const JOB_SELECT = '*, providers(id, slug, business_name, category_slug, owner_id), profiles!jobs_seeker_id_fkey(full_name)';
+const JOB_SELECT = '*, providers(id, slug, business_name, category_slug, owner_id), customer_name';
 
 export function useJobs(as: 'seeker' | 'provider' = 'seeker') {
   const { userId, myProvider } = useApp();

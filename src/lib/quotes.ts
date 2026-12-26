@@ -21,7 +21,7 @@ export type QuoteRequest = {
   created_at: string;
   expires_at: string;
   categories?: { name: string } | null;
-  profiles?: { full_name: string } | null;
+  customer_name?: string | null;
 };
 export type Quote = {
   id: string;
@@ -61,7 +61,7 @@ export function useQuoteRequest(id: string | undefined) {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('quote_requests')
-        .select('*, categories(name), profiles(full_name)')
+        .select('*, categories(name), customer_name')
         .eq('id', id!)
         .maybeSingle();
       if (error) throw error;
@@ -120,7 +120,7 @@ export function useMyQuoteInvites() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('quote_invites')
-        .select('distance_m, quote_requests(*, categories(name), profiles(full_name))')
+        .select('distance_m, quote_requests(*, categories(name), customer_name)')
         .eq('provider_id', myProvider!.id)
         .order('created_at', { ascending: false })
         .limit(50);

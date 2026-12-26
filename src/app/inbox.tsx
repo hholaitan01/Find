@@ -50,7 +50,7 @@ export default function Inbox() {
               const last = c.messages?.[0];
               const mineIsProvider = side === 'provider';
               const unread = !!last && !last.read_at && last.from_provider !== mineIsProvider;
-              const name = side === 'seeker' ? c.providers?.business_name : c.profiles?.full_name || 'Customer';
+              const name = side === 'seeker' ? c.providers?.business_name : c.customer_name || 'Customer';
               return (
                 <Pressable
                   key={c.id}

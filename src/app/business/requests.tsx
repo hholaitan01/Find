@@ -31,7 +31,7 @@ export default function Requests() {
               {j.location ? ` • ${j.location.split(',')[0]}` : ''}
             </Text>
             <Text variant="small" color="muted">
-              {[j.profiles?.full_name || 'Customer', j.scheduled_for || 'Needed today', j.price ? naira(j.price) : 'Budget to be agreed'].join(' • ')}
+              {[j.customer_name || 'Customer', j.scheduled_for || 'Needed today', j.price ? naira(j.price) : 'Budget to be agreed'].join(' • ')}
             </Text>
             <Button
               size="sm"

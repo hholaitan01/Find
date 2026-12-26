@@ -80,7 +80,7 @@ function Form({ id }: { id: string }) {
         subtitle={`${r.categories?.name ?? ''} • ${r.location.split(',')[0]} • ${isOpen(r) ? timeLeft(r.expires_at) : 'Closed'}`}
       />
       <Card>
-        <Text variant="label">{r.profiles?.full_name || 'A customer'}</Text>
+        <Text variant="label">{r.customer_name || 'A customer'}</Text>
         <Text variant="body">{r.description}</Text>
         <Text variant="small" color="muted">
           {r.budget ? `Budget ${naira(r.budget)} • ` : ''}Asked {timeAgo(r.created_at)}
