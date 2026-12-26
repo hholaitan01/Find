@@ -57,6 +57,7 @@ export function jobErrorMessage(e: unknown) {
   if (msg.includes('status change not allowed')) return 'This job has moved on. Refresh to see its latest status.';
   if (msg.includes('work has started')) return 'Work has started, so this job can’t be cancelled for a refund. Report a problem under Payment and we’ll look into it.';
   if (msg.includes('agreed job details')) return 'Agreed details can’t change. Cancel and send a new request instead.';
+  if (msg.includes('agree the new time')) return 'The other person needs to agree a new time. Use “Request a new time”.';
   return 'Something went wrong. Check your connection and try again.';
 }
 
