@@ -22,6 +22,8 @@ Deno.serve(async (req) => {
     if (!job || job.seeker_id !== uid) return json({ error: 'not_your_job' }, 403);
     if (job.status !== 'accepted') return json({ error: 'job_not_agreed' }, 409);
     if (!job.price || job.price <= 0) return json({ error: 'no_price' }, 409);
+    const { data: provider } = await admin.from('providers').select('owner_id').eq('id', job.provider_id).maybeSingle();
+    if (!provider?.owner_id) return json({ error: 'provider_not_available' }, 409);
     const { data: live } = await admin.from('payments').select('id').eq('job_id', job.id).in('status', ['held', 'released', 'disputed']).maybeSingle();
     if (live) return json({ error: 'already_paid' }, 409);
 
@@ -51,13 +53,17 @@ Deno.serve(async (req) => {
   if (body.action === 'verify') {
     const { data: pay } = await admin.from('payments').select('*').eq('reference', body.reference).maybeSingle();
     if (!pay || pay.payer_id !== uid) return json({ error: 'not_found' }, 404);
-    if (pay.status !== 'pending') return json({ status: pay.status });
-    const v = await paystack<{ status: string; amount: number }>(`/transaction/verify/${encodeURIComponent(pay.reference)}`);
+    if (!['pending', 'failed'].includes(pay.status)) return json({ status: pay.status });
+    const v = await paystack<{ status: string; amount: number; currency: string }>(`/transaction/verify/${encodeURIComponent(pay.reference)}`);
     if (v.ok && v.data.status === 'success') {
-      const held = await markHeld(pay.reference, v.data.amount);
+      const held = await markHeld(pay.reference, v.data.amount, v.data.currency).catch((e) => {
+        console.error('verify', pay.reference, e);
+        return null;
+      });
       return json({ status: held?.status ?? 'pending' });
     }
-    if (v.ok && ['failed', 'abandoned', 'reversed'].includes(v.data.status)) {
+    // 'abandoned' only means nobody has finished paying yet: the page still works.
+    if (v.ok && ['failed', 'reversed'].includes(v.data.status)) {
       await admin.from('payments').update({ status: 'failed' }).eq('id', pay.id);
       return json({ status: 'failed' });
     }

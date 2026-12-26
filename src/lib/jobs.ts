@@ -55,6 +55,7 @@ export async function updateJob(id: string, patch: Partial<Job>) {
 export function jobErrorMessage(e: unknown) {
   const msg = e && typeof e === 'object' && 'message' in e ? String((e as { message: string }).message) : '';
   if (msg.includes('status change not allowed')) return 'This job has moved on. Refresh to see its latest status.';
+  if (msg.includes('work has started')) return 'Work has started, so this job can’t be cancelled for a refund. Report a problem under Payment and we’ll look into it.';
   if (msg.includes('agreed job details')) return 'Agreed details can’t change. Cancel and send a new request instead.';
   return 'Something went wrong. Check your connection and try again.';
 }

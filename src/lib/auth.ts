@@ -18,6 +18,15 @@ export async function verifyPhoneCode(phone: string, token: string) {
   return data.session;
 }
 
+/**
+ * Put the email on the sign-in account so recovery can find it. Supabase sends a confirmation
+ * link first. A refusal (address already in use, email not set up) must not block sign-up.
+ */
+export async function linkRecoveryEmail(email: string) {
+  const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: Linking.createURL('/auth/callback') });
+  if (error) console.warn('recovery email not linked:', error.message);
+}
+
 /** Email a sign-in (recovery) link to an existing account. */
 export async function sendRecoveryLink(email: string) {
   const { error } = await supabase.auth.signInWithOtp({
