@@ -17,7 +17,7 @@ import { colors, radius, space } from '@/theme/tokens';
 
 type Bank = { name: string; code: string };
 
-const STATUS: Record<Payout['status'], string> = { queued: 'Waiting for bank account', sending: 'On its way', sent: 'Paid', failed: 'Failed — retried when you save your account' };
+const STATUS: Record<Payout['status'], string> = { queued: 'Waiting for bank account', sending: 'On its way', sent: 'Paid', failed: 'Didn’t go through. We’re trying again, so check your bank details' };
 
 /** Where providers get paid: bank account and payout history. */
 export default function Payouts() {

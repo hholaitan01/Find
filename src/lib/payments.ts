@@ -25,18 +25,26 @@ export type Payout = { id: string; payment_id: string; amount: number; status: '
 
 export const FEE_RATE = 0.05;
 
-/** Error codes from the payments edge functions, in words. */
-export async function functionError(e: unknown): Promise<string> {
-  let code = '';
+/** The code an edge function answered with, or '' if it never answered. */
+export async function functionErrorCode(e: unknown): Promise<string> {
   const ctx = (e as { context?: Response })?.context;
   if (ctx && typeof ctx.json === 'function') {
     try {
       const body = await ctx.json();
-      code = body?.error ?? '';
+      return String(body?.error ?? '');
     } catch {
       // not JSON
     }
   }
+  return '';
+}
+
+/** Error codes from the payments edge functions, in words. */
+export async function functionError(e: unknown): Promise<string> {
+  return errorText(await functionErrorCode(e));
+}
+
+export function errorText(code: string): string {
   switch (code) {
     case 'payments_not_configured':
       return 'Paying through Find isn’t switched on yet. Agree payment directly with the provider for now.';
@@ -46,6 +54,8 @@ export async function functionError(e: unknown): Promise<string> {
       return 'This job has no agreed price yet.';
     case 'provider_not_available':
       return 'This provider can’t take payments through Find yet.';
+    case 'email_needed':
+      return 'Add your email. Paystack sends your receipt there.';
     case 'already_paid':
       return 'This job has already been paid.';
     case 'account_not_found':
@@ -98,9 +108,9 @@ export async function verifyPayment(reference: string) {
 }
 
 /** Open Paystack checkout for an agreed job, then confirm the result. */
-export async function payForJob(jobId: string): Promise<PaymentStatus> {
+export async function payForJob(jobId: string, email?: string): Promise<PaymentStatus> {
   const returnUrl = Linking.createURL(`/jobs/${jobId}`);
-  const { data, error } = await supabase.functions.invoke('payments', { body: { action: 'init', job_id: jobId, callback_url: returnUrl } });
+  const { data, error } = await supabase.functions.invoke('payments', { body: { action: 'init', job_id: jobId, callback_url: returnUrl, email } });
   if (error) throw error;
   if (Platform.OS === 'web') {
     window.open(data.authorization_url, '_blank', 'noopener');
@@ -125,9 +135,11 @@ export function paymentCopy(p: Payment, isProvider: boolean): { title: string; b
         ? { title: `${amount} secured by Find`, body: 'Paid to you when the customer confirms the work is done.', tone: 'success' }
         : {
             title: `${amount} held by Find`,
-            body: p.release_after
-              ? 'The provider marked the work done. The money is released in 48 hours unless you report a problem.'
-              : 'Released to the provider only when you confirm the work is done.',
+            body: !p.release_after
+              ? 'Released to the provider only when you confirm the work is done.'
+              : Date.parse(p.release_after) > Date.now()
+                ? 'The provider marked the work done. The money is released in 48 hours unless you report a problem.'
+                : 'The money is being released to the provider.',
             tone: 'success',
           };
     case 'released':

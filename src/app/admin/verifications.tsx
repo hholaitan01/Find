@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 
@@ -27,7 +27,8 @@ export default function AdminVerifications() {
 
 function AdminScreen() {
   const isAdmin = useIsAdmin();
-  const [tab, setTab] = useState<'verify' | 'disputes'>('verify');
+  const params = useLocalSearchParams<{ tab?: string }>();
+  const [tab, setTab] = useState<'verify' | 'disputes'>(params.tab === 'disputes' ? 'disputes' : 'verify');
 
   if (isAdmin.isLoading) {
     return (
