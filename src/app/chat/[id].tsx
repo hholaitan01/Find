@@ -74,7 +74,7 @@ function ChatBody() {
   }
 
   const provider = c.providers;
-  const otherName = asProvider ? c.profiles?.full_name || 'Customer' : provider?.business_name ?? 'Provider';
+  const otherName = asProvider ? c.customer_name || 'Customer' : provider?.business_name ?? 'Provider';
   const jobs = (asProvider ? providerJobs.data : seekerJobs.data)?.filter(
     (j) => (asProvider ? j.seeker_id === c.seeker_id : j.provider_id === c.provider_id) && j.status !== 'cancelled',
   );

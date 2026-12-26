@@ -68,7 +68,7 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
 
   // The role in the URL is only a hint; the signed-in user's relationship to the job decides.
   const isProvider = j.providers?.owner_id === userId && (role === 'provider' || j.seeker_id !== userId);
-  const who = isProvider ? `Customer: ${j.profiles?.full_name || 'Customer'}` : j.providers?.business_name ?? 'Provider';
+  const who = isProvider ? `Customer: ${j.customer_name || 'Customer'}` : j.providers?.business_name ?? 'Provider';
   const [title, subtitle] = (isProvider ? PROVIDER_COPY : SEEKER_COPY)[j.status];
   const open = ['pending', 'accepted'].includes(j.status);
 
@@ -136,7 +136,7 @@ export function JobDetail({ id, role }: { id: string; role: 'seeker' | 'provider
       <BackButton to={isProvider ? '/business' : '/jobs'} />
       <PageTitle title={title} subtitle={subtitle} />
       {isProvider && j.status === 'pending' ? (
-        <Notice title={`New request from ${j.profiles?.full_name?.split(' ')[0] || 'a customer'}`} body="Review the written scope before accepting." />
+        <Notice title={`New request from ${j.customer_name?.split(' ')[0] || 'a customer'}`} body="Review the written scope before accepting." />
       ) : null}
       <JobSummary job={j} who={who} />
 

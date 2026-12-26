@@ -40,7 +40,7 @@ export function usePendingRequests() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('jobs')
-        .select('*, profiles!jobs_seeker_id_fkey(full_name)')
+        .select('*, customer_name')
         .eq('provider_id', myProvider!.id)
         .eq('status', 'pending')
         .order('created_at', { ascending: false });

@@ -56,7 +56,7 @@ export default function Jobs() {
             accessibilityRole="button"
             onPress={() => open(j)}
             style={({ pressed }) => [styles.item, pressed && { opacity: 0.85 }]}>
-            <Text variant="label">{side === 'seeker' ? j.providers?.business_name : j.profiles?.full_name || 'Customer'}</Text>
+            <Text variant="label">{side === 'seeker' ? j.providers?.business_name : j.customer_name || 'Customer'}</Text>
             <Text variant="small" color={j.status === 'declined' || j.status === 'cancelled' ? 'urgentText' : 'green'}>
               {STATUS_LABEL[j.status]}
             </Text>

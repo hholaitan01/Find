@@ -145,7 +145,7 @@ function Dashboard() {
           onPress={() => router.push({ pathname: '/jobs/[id]/provider', params: { id: j.id } })}
           style={({ pressed }) => [styles.item, styles.request, pressed && { opacity: 0.85 }]}>
           <Text variant="label">
-            {j.profiles?.full_name || 'Customer'} • {jobTitle(j.description)}
+            {j.customer_name || 'Customer'} • {jobTitle(j.description)}
           </Text>
         </Pressable>
       ))}
@@ -160,7 +160,7 @@ function Dashboard() {
             style={({ pressed }) => [styles.item, pressed && { opacity: 0.85 }]}>
             <Text variant="label" color={unread ? 'greenDark' : 'ink'} numberOfLines={1}>
               {unread ? '● ' : ''}
-              {c.profiles?.full_name || 'Customer'} • {last?.body ?? 'New conversation'}
+              {c.customer_name || 'Customer'} • {last?.body ?? 'New conversation'}
             </Text>
           </Pressable>
         );
